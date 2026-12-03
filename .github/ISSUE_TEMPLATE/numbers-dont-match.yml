@@ -1,0 +1,29 @@
+name: The numbers don't match
+description: The page's result disagrees with your books or your bank.
+title: "Mismatch: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public: anyone can read it.**
+        Paste only the text from the page's "Copy summary for the developer" button. It has no order numbers and no customer data. Delete any amount you would rather not make public.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary from the page
+      description: Paste the copied summary here.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: For example, which payout differs from your books or bank, and by how much.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you post
+      options:
+        - label: This contains no order numbers and no customer names, emails or addresses.
+          required: true

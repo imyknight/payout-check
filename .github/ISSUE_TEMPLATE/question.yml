@@ -1,0 +1,13 @@
+name: Question or idea
+description: Ask how the page works, or suggest something.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public: anyone can read it.** Leave out order numbers, customer details and anything else about your store you would rather keep private.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question or idea
+    validations:
+      required: true

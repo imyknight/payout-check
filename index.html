@@ -21,6 +21,7 @@ h1{font-size:clamp(28px,4.2vw,42px);line-height:1.08;font-weight:650;letter-spac
 h2{font-size:24px;line-height:1.15;font-weight:650;margin:0 0 6px}
 small,.mute{color:var(--mute);font-size:13px}
 button,select,input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);border-radius:4px;cursor:pointer}
 button:hover{background:var(--soft)}
 button.on{background:var(--ink);color:var(--bg)}
@@ -141,6 +142,7 @@ details ol,details ul{margin:10px 0 0;padding-left:1.3em;max-width:75ch}details 
   <div class="acts" id="acts"></div>
   <p class="status" id="status" role="status"></p>
   <small data-t="summaryNote">The summary holds counts, dates, amounts and column names: no order numbers, no customer data.</small>
+  <p class="note"><span data-t="sendTo">To send the summary to the developer,</span> <a href="https://github.com/imyknight/payout-check/issues/new?template=numbers-dont-match.yml" target="_blank" rel="noopener" data-t="sendLink">open an issue on GitHub</a>. <span data-t="sendPublic">Issues are public, so paste only the summary.</span></p>
   <textarea id="out" hidden readonly aria-label="Copied text"></textarea>
 </div></section>
 </main>
@@ -148,6 +150,7 @@ details ol,details ul{margin:10px 0 0;padding-left:1.3em;max-width:75ch}details 
 <footer class="band"><div class="wrap">
   <details><summary data-t="howH">How to export the files from Shopify</summary><ol id="how"></ol><p class="note" data-t="howTip">Export the same dates for every file, with about a week extra on each side of the month.</p></details>
   <details><summary data-t="assumeH">What this page assumes</summary><ul id="assume"></ul></details>
+  <p class="mute"><span data-t="contact">Questions, or a result that looks wrong?</span> <a href="https://github.com/imyknight/payout-check/issues/new/choose" target="_blank" rel="noopener" data-t="contactLink">Open a public issue on GitHub.</a></p>
   <p class="mute" data-t="credit">An independent tool, not made by or affiliated with Shopify.</p>
 </div></footer>
 <script>(() => {
@@ -1530,6 +1533,9 @@ const EN = {
   copySummary: 'Copy summary for the developer',
   download: (what        ) => `Download ${what}`,
   summaryNote: 'The summary holds counts, dates, amounts and column names: no order numbers, no customer data.',
+  sendTo: 'To send the summary to the developer,',
+  sendLink: 'open an issue on GitHub',
+  sendPublic: 'Issues are public, so paste only the summary.',
   copied: 'Copied.',
   copyFail: 'Copying was blocked here. Select the text below and copy it.',
   howH: 'How to export the files from Shopify',
@@ -1549,6 +1555,8 @@ const EN = {
     "Cost of goods uses today's Cost per item, because Shopify keeps no cost history.",
     'Not included: shipping labels, ads, apps, import duties.',
   ],
+  contact: 'Questions, or a result that looks wrong?',
+  contactLink: 'Open a public issue on GitHub.',
   credit: 'An independent tool, not made by or affiliated with Shopify.',
   bridgeNoOrders: 'Add the orders export to start this walk from what customers ordered.',
   restockOn: 'Refunded items are counted as back in stock.',
@@ -1598,6 +1606,9 @@ const VI         = {
   copySummary: 'Chép tóm tắt gửi developer',
   download: (what) => `Tải ${what}`,
   summaryNote: 'Tóm tắt chỉ có số lượng, ngày, số tiền và tên cột: không có mã đơn, không có dữ liệu khách.',
+  sendTo: 'Để gửi tóm tắt cho developer,',
+  sendLink: 'mở một issue trên GitHub',
+  sendPublic: 'Issue là công khai, nên chỉ dán bản tóm tắt.',
   copied: 'Đã chép.',
   copyFail: 'Trang này bị chặn chép. Hãy chọn đoạn chữ bên dưới và tự chép.',
   howH: 'Cách xuất file từ Shopify',
@@ -1617,6 +1628,8 @@ const VI         = {
     'Giá vốn lấy theo Cost per item hiện tại, vì Shopify không lưu lịch sử giá vốn.',
     'Chưa tính: phí nhãn vận chuyển, quảng cáo, phí app, thuế nhập khẩu.',
   ],
+  contact: 'Có câu hỏi, hoặc kết quả trông sai?',
+  contactLink: 'Mở một issue công khai trên GitHub.',
   credit: 'Công cụ độc lập, không do Shopify làm và không liên kết với Shopify.',
   bridgeNoOrders: 'Thêm file đơn hàng để bắt đầu từ số tiền khách đã đặt.',
   restockOn: 'Hàng bị hoàn được tính là đã về kho.',

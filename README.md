@@ -12,4 +12,6 @@ Your files are read in your browser and never leave it: the page uploads nothing
 
 Page: https://imyknight.github.io/payout-check/
 
+Questions, or a result that looks wrong? [Open an issue](https://github.com/imyknight/payout-check/issues/new/choose). Issues are public, so leave out order numbers and customer details.
+
 An independent tool, not made by or affiliated with Shopify.
