@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payout check</title>
+<style>
+/* VOICE: calm and exact, an auditor's working paper; the finding first, every cent accounted for.
+   IDEA: a bank reconciliation worksheet that walks a month of orders down to the money in the bank.
+   PICTURE: that walk drawn to scale as a waterfall; the unexplained gap is the one yellow mark.
+   COLOUR and TYPE: white, black, concrete planes, safety yellow only on a gap; system sans so the page loads nothing.
+   LAYOUT: modest name in the corner, files strip, finding as headline with figures, big waterfall, then tables. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#121212,#f0f0eb);--mute:light-dark(#5d5d58,#a8a8a1);--plane:light-dark(#d8d8d4,#45453f);--line:light-dark(#e4e4df,#30302c);--soft:light-dark(#f4f4f1,#222220);--hi:#ffe600;--hink:#121212}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(22px,3.4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+h1{font-size:clamp(28px,4.2vw,42px);line-height:1.08;font-weight:650;letter-spacing:-.01em;margin:0 0 22px;text-wrap:balance;max-width:24em}
+h2{font-size:24px;line-height:1.15;font-weight:650;margin:0 0 6px}
+small,.mute{color:var(--mute);font-size:13px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);border-radius:4px;cursor:pointer}
+button:hover{background:var(--soft)}
+button.on{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:16px}.brand span{font-weight:400;color:var(--mute)}
+.lang{display:flex;gap:6px}.lang button{min-width:48px;padding:0 10px}
+.files{background:var(--soft);padding-block:clamp(14px,2vw,24px)}
+.drop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center;border:2px dashed var(--plane);border-radius:6px;padding:12px 16px;background:var(--bg)}
+.drop.over{border-color:var(--ink);border-style:solid}
+.drop b{display:block;font-size:17px}
+.drop label{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:var(--ink);color:var(--bg);border-radius:4px;cursor:pointer;font-weight:600;white-space:nowrap}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop label:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.chips li{display:flex;align-items:center;gap:8px;max-width:100%;padding:2px 2px 2px 12px;border:1px solid var(--plane);border-radius:4px;background:var(--bg);font-size:14px}
+.chips li b{white-space:nowrap;flex:none}.chips li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips li.bad{border-color:var(--ink);border-style:dashed}
+.chips li b{font-weight:600}.chips li button{min-height:32px;min-width:32px;padding:0 8px;border:0}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:10px}
+.ctl select{min-height:44px;padding:0 10px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);font-size:16px}
+.ctl label{display:flex;align-items:center;gap:8px}
+.ctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+.priv{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.sample{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;font-size:14px;color:var(--mute)}
+.sample:empty{display:none}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:0;border-top:2px solid var(--ink)}
+.fig2{padding:14px 18px 6px 0;border-right:1px solid var(--line)}.fig2:last-child{border-right:0}
+.fig2 b{display:block;font-size:clamp(22px,2.6vw,26px);font-weight:650;white-space:nowrap}
+.fig2 span{display:block;font-size:13px;color:var(--mute)}
+.fall{margin-top:18px;border-top:1px solid var(--line)}
+.wf{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 8em;gap:4px 18px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.wf .l{font-size:15px}.wf .l small{display:block;line-height:1.35}
+.wf .t{position:relative;height:22px}
+.wf .t i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--plane)}
+.wf.total .l{font-weight:650}.wf.total .t i{background:var(--ink)}
+.wf.up .t i{background:transparent;border:2px solid var(--ink)}
+.wf.gap .t i{background:var(--hi);box-shadow:0 0 0 1px var(--hink)}
+.wf.gap.ok .t i{background:var(--plane);box-shadow:none}
+.wf .v{text-align:right;white-space:nowrap;font-weight:600}
+.wf.gap:not(.ok) .v span{background:var(--hi);color:var(--hink);padding:1px 6px;border-radius:2px}
+.note{margin:14px 0 0;font-size:14px;color:var(--mute);max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--mute);border-bottom:1.5px solid var(--ink)}
+th:first-child,td:first-child,.left{text-align:left}
+td.txt,th.txt{white-space:normal;text-align:left;min-width:16em}
+tr.bad>td{background:color-mix(in srgb,var(--hi) 30%,transparent)}
+tr.bad>td.diff b{background:var(--hi);color:var(--hink);padding:1px 6px;border-radius:2px}
+td .open{min-height:36px;padding:0 10px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+tr.sub>td{background:var(--soft);padding:6px 10px 14px}
+.tx{font-size:13px}.tx td,.tx th{padding:5px 8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.warn{list-style:none;margin:10px 0 0;padding:0;max-width:80ch}
+.warn li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.warn li b{font-size:13px}.warn li.error b{background:var(--hi);color:var(--hink);padding:0 6px;border-radius:2px;justify-self:start;height:fit-content}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 8px}
+textarea{width:100%;min-height:180px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1px solid var(--plane);border-radius:4px;background:var(--soft);color:var(--ink)}
+.status{min-height:1.5em;font-size:14px}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:650;min-height:32px}
+details ol,details ul{margin:10px 0 0;padding-left:1.3em;max-width:75ch}details li{margin:6px 0}
+.empty{padding:18px 0;color:var(--mute)}
+[hidden]{display:none!important}
+@media(max-width:600px){
+  .drop{grid-template-columns:1fr}
+  .wf{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "t t"}
+  .wf .l{grid-area:l}.wf .v{grid-area:v}.wf .t{grid-area:t;height:14px}
+  .fig2{border-right:0;border-bottom:1px solid var(--line)}
+  .warn li{grid-template-columns:1fr;gap:2px}
+  table{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){.wf .t i{transition:left .35s ease,width .35s ease}}
+</style>
+</head>
+<body>
+<header class="top band"><div class="brand">Payout check <span data-t="sub">for Shopify Payments</span></div>
+<div class="lang" role="group" aria-label="Language"><button id="l-en" type="button">EN</button><button id="l-vi" type="button">VI</button></div></header>
+
+<section class="files band"><div class="wrap">
+  <div class="drop" id="drop">
+    <div><b data-t="drop">Drop your Shopify CSV exports here</b><small data-t="dropHint">Payment transactions (required), payouts, orders and products, in any order.</small></div>
+    <label><span data-t="choose">Choose files</span><input id="pick" type="file" accept=".csv,.zip,text/csv" multiple></label>
+  </div>
+  <ul class="chips" id="chips"></ul>
+  <div class="ctl">
+    <label><span data-t="month">Month</span> <select id="month"></select></label>
+    <label><input id="restock" type="checkbox"> <span data-t="restock">Refunded items go back to stock</span></label>
+  </div>
+  <p class="priv" data-t="privacy">Files are read in this browser and never leave it. This page uploads nothing and makes no network requests.</p>
+</div></section>
+
+<main>
+<section class="band"><div class="wrap">
+  <p class="sample" id="sample"></p>
+  <h1 id="head">Add the payment transactions export to start.</h1>
+  <div class="figs" id="figs"></div>
+  <div id="bridge"><h2 id="bh" style="margin-top:34px"></h2><div class="fall" id="fall"></div><p class="note" id="bnote"></p></div>
+</div></section>
+
+<section class="band" id="pay" hidden><div class="wrap">
+  <h2 data-t="payoutsH">Payouts</h2><small data-t="payoutsNote">Select a payout to see the transactions in it.</small>
+  <div class="scroll" style="margin-top:12px"><table id="ptab"></table></div>
+</div></section>
+
+<section class="band" id="ord" hidden><div class="wrap">
+  <h2 data-t="ordersH">Orders</h2>
+  <div class="seg" id="oseg"></div>
+  <div class="scroll"><table id="otab"></table></div>
+</div></section>
+
+<section class="band" id="chk" hidden><div class="wrap">
+  <h2 data-t="checkH">Check these</h2><ul class="warn" id="warn"></ul>
+</div></section>
+
+<section class="band" id="exp" hidden><div class="wrap">
+  <h2 data-t="exportH">Take the results with you</h2>
+  <div class="acts" id="acts"></div>
+  <p class="status" id="status" role="status"></p>
+  <small data-t="summaryNote">The summary holds counts, dates, amounts and column names: no order numbers, no customer data.</small>
+  <textarea id="out" hidden readonly aria-label="Copied text"></textarea>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <details><summary data-t="howH">How to export the files from Shopify</summary><ol id="how"></ol><p class="note" data-t="howTip">Export the same dates for every file, with about a week extra on each side of the month.</p></details>
+  <details><summary data-t="assumeH">What this page assumes</summary><ul id="assume"></ul></details>
+  <p class="mute" data-t="credit">An independent tool, not made by or affiliated with Shopify.</p>
+</div></footer>
+<script>(() => {
+"use strict";
+const __m = {};
+__m.lib = (() => {
+// Reconcile Shopify Payments payouts with orders, from the CSV files a merchant exports.
+// Pure functions, no dependencies. Every amount is an integer number of cents.
+
+                           
+                                              
+                          
+               
+               
+              
+                 
+                                         
+ 
+
+class InputError extends Error {}
+
+// ---------- CSV ----------
+
+                        
+               
+                    
+                                 
+ 
+
+/** RFC 4180 parser: quoted fields, "" escapes, commas and newlines inside quotes, BOM. */
+function parseCsv(text        )             {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const rows             = [];
+  let row           = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else quoted = false;
+      } else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else field += ch;
+  }
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((v) => v.trim() !== ''));
+}
+
+/** Header names are compared lowercased, with runs of spaces/underscores folded to one space. */
+const norm = (s        )         => s.trim().toLowerCase().replace(/[\s_]+/g, ' ');
+
+function toTable(text        , file        )        {
+  const [head = [], ...body] = parseCsv(text);
+  const headers = head.map(norm);
+  const rows = body.map((r) => {
+    const o                         = {};
+    headers.forEach((h, i) => {
+      const v = (r[i] ?? '').trim();
+      // Some exports repeat a header (the orders export has "Phone" twice): keep the first non-empty value.
+      if (!(h in o) || o[h] === '') o[h] = v;
+    });
+    return o;
+  });
+  return { file, headers, rows };
+}
+
+function col(t       , names          )                {
+  for (const n of names) {
+    const k = norm(n);
+    if (t.headers.includes(k)) return k;
+  }
+  return null;
+}
+
+function need(t       , names          )         {
+  const k = col(t, names);
+  if (!k) {
+    throw new InputError(
+      `${t.file}: missing column "${names[0]}". Columns found: ${t.headers.join(', ') || '(none)'}`,
+    );
+  }
+  return k;
+}
+
+const get = (r                        , k               )         => (k ? (r[k] ?? '') : '');
+
+// ---------- values ----------
+
+/** "1,234.56" -> 123456, "-54.00" -> -5400, "(3.00)" -> -300, "" -> null. */
+function money(s                    )               {
+  if (s == null) return null;
+  let t = s.trim();
+  if (t === '') return null;
+  let neg = false;
+  if (/^\(.*\)$/.test(t)) {
+    neg = true;
+    t = t.slice(1, -1);
+  }
+  t = t.replace(/[^0-9.,-]/g, '');
+  if (t.includes(',') && t.includes('.')) t = t.replace(/,/g, '');
+  else if (t.includes(',')) t = /,\d{1,2}$/.test(t) ? t.replace(',', '.') : t.replace(/,/g, '');
+  const v = Number(t);
+  if (t === '' || t === '-' || !Number.isFinite(v)) return null;
+  const c = Math.round(v * 100);
+  return neg ? -c : c;
+}
+
+/** "2026-11-05 10:15:03 -0500" -> "2026-11-05" (the store's own date, no timezone shift). */
+function day(s        )         {
+  const t = s.trim();
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(t);
+  if (m) return m[1];
+  if (t === '') return '';
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+}
+
+const orderKey = (s        )         => s.trim().replace(/^#/, '').toLowerCase();
+const skuKey = (s        )         => s.trim().toUpperCase();
+
+// ---------- transactions (Shopify Payments "payment transactions" export) ----------
+
+                                                                                                          
+
+function categorize(type        )           {
+  const t = norm(type);
+  if (t === 'charge') return 'charge';
+  if (t === 'refund' || t === 'refund failure') return 'refund';
+  if (t.startsWith('chargeback') || t.startsWith('dispute')) return 'chargeback';
+  if (t.includes('adjustment')) return 'adjustment';
+  if (t.startsWith('reserve')) return 'reserve';
+  if (t === 'payout' || t === 'transfer' || t.startsWith('payout ')) return 'payout';
+  return 'other';
+}
+
+                      
+               
+               
+               
+                     
+                                                                
+                    
+                   
+                                                 
+                       
+                    
+                                        
+                                                   
+             
+                   
+ 
+
+function loadTransactions(t       , warnings           )        {
+  const c = {
+    date: col(t, ['Transaction Date', 'Date']),
+    type: need(t, ['Type']),
+    order: col(t, ['Order', 'Order Name']),
+    status: col(t, ['Payout Status']),
+    pdate: col(t, ['Payout Date']),
+    pid: col(t, ['Payout ID']),
+    amount: need(t, ['Amount']),
+    fee: col(t, ['Fee', 'Fees']),
+    net: col(t, ['Net']),
+    currency: col(t, ['Currency']),
+  };
+  if (!c.pdate && !c.pid) {
+    throw new InputError(`${t.file}: needs a "Payout Date" or "Payout ID" column. Is this the payment transactions export?`);
+  }
+
+  const raw = t.rows.map((r, i) => ({
+    r,
+    line: i + 2,
+    type: get(r, c.type),
+    amount: money(get(r, c.amount)) ?? 0,
+    fee: money(get(r, c.fee)),
+    net: money(get(r, c.net)),
+  }));
+
+  // Sign conventions are not documented. If every refund is positive, the file shows
+  // refunds as amounts rather than as money out: flip refunds and chargebacks.
+  const refunds = raw.filter((x) => norm(x.type) === 'refund' && x.amount !== 0);
+  const flip = refunds.length > 0 && refunds.every((x) => x.amount > 0);
+  if (flip) warnings.push({ code: 'sign_flipped', level: 'warn', ref: t.file, data: { n: refunds.length } });
+
+  let feeOff = 0;
+  const others = new Map                ();
+  const txns = raw.map((x)      => {
+    const category = categorize(x.type);
+    const t0 = norm(x.type);
+    const s = flip && (t0 === 'refund' || t0 === 'chargeback') ? -1 : 1;
+    const amount = s * x.amount;
+    const feeAbs = x.fee == null ? 0 : Math.abs(x.fee);
+    const net = x.net == null ? amount - feeAbs : s * x.net;
+    const fee = amount - net;
+    if (x.fee != null && x.net != null && Math.abs(Math.abs(fee) - feeAbs) > 1) feeOff++;
+    if (category === 'other') others.set(x.type, (others.get(x.type) ?? 0) + 1);
+    const currency = get(x.r, c.currency).toUpperCase();
+    const payoutId = get(x.r, c.pid);
+    const payoutDate = day(get(x.r, c.pdate));
+    const orderName = get(x.r, c.order);
+    return {
+      line: x.line,
+      date: day(get(x.r, c.date)),
+      type: x.type,
+      category,
+      order: orderKey(orderName),
+      orderName,
+      payoutId,
+      payoutDate,
+      payoutStatus: get(x.r, c.status).toLowerCase(),
+      payoutKey: payoutId || (payoutDate ? `${payoutDate}|${currency}` : `pending|${currency}`),
+      amount,
+      fee,
+      net,
+      currency,
+    };
+  });
+
+  if (feeOff > 0) warnings.push({ code: 'fee_vat', level: 'info', ref: t.file, data: { n: feeOff } });
+  if (others.size > 0) {
+    const types = [...others].map(([k, n]) => `${k} (${n})`).join(', ');
+    warnings.push({ code: 'other_types', level: 'info', ref: t.file, data: { types } });
+  }
+  const pending = txns.filter((x) => !x.payoutDate && x.category !== 'payout');
+  if (pending.length > 0) {
+    warnings.push({
+      code: 'pending_txns',
+      level: 'info',
+      ref: t.file,
+      amount: pending.reduce((a, x) => a + x.net, 0),
+      data: { n: pending.length },
+    });
+  }
+  return txns;
+}
+
+// ---------- payouts export ----------
+
+                            
+               
+               
+                 
+                        
+                        
+                            
+                         
+                     
+               
+                   
+                  
+ 
+
+function loadPayouts(t       )              {
+  const c = {
+    date: need(t, ['Payout Date', 'Date']),
+    status: col(t, ['Status']),
+    charges: col(t, ['Charges']),
+    refunds: col(t, ['Refunds']),
+    adjustments: col(t, ['Adjustments']),
+    reserved: col(t, ['Reserved Funds']),
+    fees: col(t, ['Fees']),
+    total: need(t, ['Total']),
+    currency: col(t, ['Currency']),
+    bank: col(t, ['Bank Reference']),
+  };
+  return t.rows.map((r, i) => ({
+    line: i + 2,
+    date: day(get(r, c.date)),
+    status: get(r, c.status).toLowerCase(),
+    charges: money(get(r, c.charges)),
+    refunds: money(get(r, c.refunds)),
+    adjustments: money(get(r, c.adjustments)),
+    reserved: money(get(r, c.reserved)),
+    fees: money(get(r, c.fees)),
+    total: money(get(r, c.total)) ?? 0,
+    currency: get(r, c.currency).toUpperCase(),
+    bankRef: get(r, c.bank),
+  }));
+}
+
+// ---------- orders export ----------
+
+                            
+              
+               
+              
+               
+ 
+
+                        
+              
+               
+                  
+                   
+                          
+                 
+               
+               
+                  
+                     
+                     
+ 
+
+/** Customer columns (email, names, addresses, phone) are never read. */
+function loadOrders(t       )                     {
+  const c = {
+    name: need(t, ['Name']),
+    created: col(t, ['Created at']),
+    currency: col(t, ['Currency']),
+    fin: col(t, ['Financial Status']),
+    method: col(t, ['Payment Method']),
+    taxes: col(t, ['Taxes']),
+    total: need(t, ['Total']),
+    refunded: col(t, ['Refunded Amount']),
+    qty: col(t, ['Lineitem quantity']),
+    lname: col(t, ['Lineitem name']),
+    price: col(t, ['Lineitem price']),
+    sku: col(t, ['Lineitem SKU', 'Lineitem sku']),
+  };
+  const map = new Map               ();
+  for (const r of t.rows) {
+    const name = get(r, c.name);
+    if (!name) continue;
+    const key = orderKey(name);
+    let o = map.get(key);
+    if (!o) {
+      o = {
+        key,
+        name,
+        created: '',
+        currency: '',
+        financialStatus: '',
+        method: '',
+        taxes: 0,
+        total: 0,
+        refunded: 0,
+        lines: [],
+        hasTotals: false,
+      };
+      map.set(key, o);
+    }
+    // Order-level columns are filled on the first row only; later rows carry extra line items.
+    const total = money(get(r, c.total));
+    if (!o.hasTotals && total != null) {
+      o.hasTotals = true;
+      o.total = total;
+      o.taxes = money(get(r, c.taxes)) ?? 0;
+      o.refunded = Math.abs(money(get(r, c.refunded)) ?? 0);
+      o.created = day(get(r, c.created));
+      o.currency = get(r, c.currency).toUpperCase();
+      o.financialStatus = norm(get(r, c.fin)).replace(/ /g, '_');
+      o.method = get(r, c.method);
+    }
+    const q = get(r, c.qty);
+    const qty = Number(q);
+    if (q !== '' && Number.isFinite(qty)) {
+      o.lines.push({ sku: skuKey(get(r, c.sku)), name: get(r, c.lname), qty, price: money(get(r, c.price)) ?? 0 });
+    }
+  }
+  return map;
+}
+
+// ---------- costs (products export, or a simple sku,cost file) ----------
+
+function loadCosts(t       , warnings           )                     {
+  const s = need(t, ['SKU', 'Variant SKU', 'Lineitem SKU']);
+  const k = need(t, ['Cost per item', 'Variant Cost', 'Cost', 'Unit cost']);
+  const map = new Map               ();
+  for (const r of t.rows) {
+    const sku = skuKey(get(r, s));
+    const cost = money(get(r, k));
+    if (!sku || cost == null) continue;
+    const prev = map.get(sku);
+    if (prev != null && prev !== cost) {
+      warnings.push({ code: 'duplicate_sku_cost', level: 'warn', ref: sku, amount: cost });
+    }
+    map.set(sku, cost);
+  }
+  return map;
+}
+
+// ---------- reconciliation ----------
+
+                          
+                            
+                                                                                
+                    
+ 
+
+                        
+              
+                        
+                              
+                             
+                      
+ 
+
+                              
+              
+             
+               
+                 
+                   
+                   
+                 
+                 
+                     
+                     
+                  
+               
+              
+             
+                             
+                     
+                    
+                  
+             
+              
+                
+                        
+                  
+ 
+
+                       
+                                                      
+                                             
+                       
+                                            
+                                          
+                                      
+                                         
+                          
+
+                             
+               
+                  
+                   
+                 
+                 
+               
+                  
+                   
+                    
+                       
+                
+               
+                 
+                       
+                 
+                   
+              
+                
+                  
+                    
+                    
+                     
+ 
+
+                             
+               
+                
+                 
+ 
+
+                         
+                
+                   
+                     
+                      
+                     
+               
+                           
+                   
+                               
+                  
+                              
+                          
+                 
+                     
+                     
+                  
+               
+              
+                  
+                      
+                             
+                            
+                                                                                                            
+ 
+
+                          
+                  
+                          
+                         
+                           
+                          
+                 
+                         
+                              
+                                   
+ 
+
+                         
+                   
+                   
+                         
+                       
+                        
+                      
+                   
+                                                                                       
+ 
+
+const UNPAID = new Set(['voided', 'expired', 'pending', 'authorized']);
+const sum =    (xs     , f                  )         => xs.reduce((a, x) => a + f(x), 0);
+
+function cogsOf(o       , costs                                )                                     {
+  let cogs = 0;
+  const missing           = [];
+  for (const l of o.lines) {
+    const cost = l.sku ? costs?.get(l.sku) : undefined;
+    if (cost == null) missing.push(l.sku || l.name || '?');
+    else cogs += Math.round(cost * l.qty);
+  }
+  return { cogs, missing };
+}
+
+function reconcile(input       , opts          = {})         {
+  const tol = opts.tolerance ?? 1;
+  const restock = opts.restock ?? false;
+  const warnings = input.warnings;
+  const txns = input.txns.filter((x) => x.category !== 'payout');
+  const currencies = [...new Set(txns.map((x) => x.currency).filter(Boolean))];
+  const currency = currencies.length === 1 ? currencies[0] : currencies.join('/');
+
+  // 1. Group transactions into payouts.
+  const groups = new Map                     ();
+  for (const x of txns) {
+    let p = groups.get(x.payoutKey);
+    if (!p) {
+      p = {
+        key: x.payoutKey,
+        id: x.payoutId,
+        date: x.payoutDate,
+        status: x.payoutStatus || (x.payoutDate ? '' : 'pending'),
+        currency: x.currency,
+        txnCount: 0,
+        charges: 0,
+        refunds: 0,
+        chargebacks: 0,
+        adjustments: 0,
+        reserves: 0,
+        other: 0,
+        fees: 0,
+        net: 0,
+        shopifyTotal: null,
+        diff: null,
+        compared: false,
+        bankRef: '',
+        tax: 0,
+        cogs: 0,
+        profit: 0,
+        unknownOrders: 0,
+        notes: [],
+      };
+      groups.set(x.payoutKey, p);
+    }
+    p.txnCount++;
+    if (x.category === 'charge') p.charges += x.amount;
+    else if (x.category === 'refund') p.refunds += x.amount;
+    else if (x.category === 'chargeback') p.chargebacks += x.amount;
+    else if (x.category === 'adjustment') p.adjustments += x.amount;
+    else if (x.category === 'reserve') p.reserves += x.amount;
+    else p.other += x.amount;
+    p.fees += x.fee;
+    p.net += x.net;
+  }
+  const payouts = [...groups.values()].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+
+  // 2. Compare with the payouts export. It has no Payout ID, so match on date + currency.
+  if (input.payouts) {
+    const fallbackCur = currencies.length === 1 ? currencies[0] : '';
+                   
+                   
+                   
+                            
+                            
+                                
+                             
+                         
+                         
+                         
+                    
+     
+    const add = (a              , b              )               => (a == null && b == null ? null : (a ?? 0) + (b ?? 0));
+    const csv = new Map             ();
+    for (const r of input.payouts) {
+      if (!r.date) continue;
+      const k = `${r.date}|${r.currency || fallbackCur}`;
+      const e = csv.get(k) ?? {
+        date: r.date,
+        total: 0,
+        charges: null,
+        refunds: null,
+        adjustments: null,
+        reserved: null,
+        fees: null,
+        statuses: [],
+        bankRefs: [],
+        used: false,
+      };
+      e.total += r.total;
+      e.charges = add(e.charges, r.charges);
+      e.refunds = add(e.refunds, r.refunds);
+      e.adjustments = add(e.adjustments, r.adjustments);
+      e.reserved = add(e.reserved, r.reserved);
+      e.fees = add(e.fees, r.fees);
+      if (r.status) e.statuses.push(r.status);
+      if (r.bankRef) e.bankRefs.push(r.bankRef);
+      csv.set(k, e);
+    }
+    const csvDates = [...csv.values()].map((e) => e.date).sort();
+    const inCsvRange = (d        ) => csvDates.length > 0 && d >= csvDates[0] && d <= csvDates[csvDates.length - 1];
+    const dated = payouts.filter((p) => p.date);
+    const txnDates = dated.map((p) => p.date).sort();
+    const inTxnRange = (d        ) => txnDates.length > 0 && d >= txnDates[0] && d <= txnDates[txnDates.length - 1];
+
+    const byDateCur = new Map                       ();
+    for (const p of dated) {
+      const k = `${p.date}|${p.currency}`;
+      byDateCur.set(k, [...(byDateCur.get(k) ?? []), p]);
+    }
+    for (const [k, gs] of byDateCur) {
+      const e = csv.get(k);
+      if (!e) {
+        if (inCsvRange(gs[0].date)) {
+          for (const g of gs) warnings.push({ code: 'payout_not_in_export', level: 'warn', ref: g.date, amount: g.net });
+        }
+        continue;
+      }
+      e.used = true;
+      const net = sum(gs, (g) => g.net);
+      const diff = e.total - net;
+      gs.forEach((g, i) => {
+        g.compared = true;
+        g.bankRef = e.bankRefs.join(' ');
+        if (gs.length === 1) {
+          g.shopifyTotal = e.total;
+          g.diff = diff;
+        } else {
+          g.notes.push(`combined:${gs.map((x) => x.id || x.key).join('+')}`);
+          g.diff = i === 0 ? diff : 0;
+        }
+      });
+      if (Math.abs(diff) > tol) {
+        const parts           = [];
+        const near = (a              , b       ) => a == null || Math.abs(Math.abs(a) - Math.abs(b)) <= tol;
+        const gsum = (f                            ) => sum(gs, f);
+        if (!near(e.charges, gsum((g) => g.charges))) parts.push('charges');
+        if (!near(e.refunds, gsum((g) => g.refunds))) parts.push('refunds');
+        if (!near(e.fees, gsum((g) => g.fees))) parts.push('fees');
+        if (!near(e.adjustments, gsum((g) => g.chargebacks + g.adjustments + g.other))) parts.push('adjustments');
+        if (!near(e.reserved, gsum((g) => g.reserves))) parts.push('reserves');
+        warnings.push({
+          code: 'payout_mismatch',
+          level: 'error',
+          ref: gs[0].date,
+          amount: diff,
+          data: { shopify: e.total, net, parts: parts.join(',') || 'total_only' },
+        });
+      }
+      if (e.statuses.some((s) => s.includes('fail'))) {
+        warnings.push({ code: 'payout_failed', level: 'warn', ref: gs[0].date });
+      }
+    }
+    for (const e of csv.values()) {
+      if (!e.used && inTxnRange(e.date)) {
+        warnings.push({ code: 'payout_no_transactions', level: 'warn', ref: e.date, amount: e.total });
+      }
+    }
+  }
+
+  // 3. Orders: money actually received per order, and gross profit.
+  const orders               = [];
+  const orderCogs = new Map               ();
+  const txByOrder = new Map               ();
+  for (const x of txns) {
+    if (!x.order) continue;
+    txByOrder.set(x.order, [...(txByOrder.get(x.order) ?? []), x]);
+  }
+  if (input.orders) {
+    if (!input.costs) warnings.push({ code: 'no_costs', level: 'warn', ref: '' });
+    const missingSkus = new Set        ();
+    let missingOrders = 0;
+    for (const o of input.orders.values()) {
+      const xs = txByOrder.get(o.key) ?? [];
+      const by = (cat          ) => sum(xs.filter((x) => x.category === cat), (x) => x.amount);
+      const spCharged = by('charge');
+      const spRefunded = by('refund');
+      const spChargebacks = by('chargeback');
+      const spFees = sum(xs, (x) => x.fee);
+      const spNet = sum(xs, (x) => x.net);
+      const pending = xs.some((x) => !x.payoutDate);
+      const curs = new Set(xs.map((x) => x.currency).filter(Boolean));
+      const mismatch = o.currency !== '' && curs.size > 0 && !curs.has(o.currency);
+      const unpaid = UNPAID.has(o.financialStatus) && spCharged === 0;
+      const notes              = [];
+
+      let outside = 0;
+      let outsideRefund = 0;
+      if (unpaid) notes.push({ code: 'unpaid', status: o.financialStatus });
+      else if (mismatch) notes.push({ code: 'currency', currency: [...curs].join('/') });
+      else {
+        outside = o.total - spCharged;
+        if (Math.abs(outside) <= tol) outside = 0;
+        outsideRefund = o.refunded + spRefunded; // spRefunded is negative
+        if (Math.abs(outsideRefund) <= tol) outsideRefund = 0;
+        if (outside !== 0) {
+          notes.push({ code: 'outside', amount: outside, method: o.method });
+          if (spCharged === 0 && /shopify payments/i.test(o.method)) notes.push({ code: 'no_charge' });
+        }
+        if (outsideRefund !== 0) notes.push({ code: 'outside_refund', amount: outsideRefund });
+      }
+      if (pending) notes.push({ code: 'pending' });
+      if (spChargebacks !== 0) notes.push({ code: 'chargeback', amount: spChargebacks });
+
+      const { cogs: cogsFull, missing } = cogsOf(o, input.costs);
+      orderCogs.set(o.key, cogsFull);
+      if (!unpaid && missing.length > 0) {
+        notes.push({ code: 'missing_cost', skus: missing });
+        missing.forEach((s) => missingSkus.add(s));
+        missingOrders++;
+      }
+      const ratio = o.total > 0 ? Math.min(1, o.refunded / o.total) : 0;
+      const revenue = unpaid ? 0 : spNet + outside - outsideRefund;
+      const taxesKept = unpaid ? 0 : Math.round(o.taxes * (1 - ratio));
+      const cogs = unpaid ? 0 : cogsFull - (restock ? Math.round(cogsFull * ratio) : 0);
+      const verified =
+        !unpaid && xs.length > 0 && outside === 0 && outsideRefund === 0 && missing.length === 0 && !pending && !mismatch;
+      orders.push({
+        name: o.name,
+        created: o.created,
+        currency: o.currency,
+        method: o.method,
+        status: o.financialStatus,
+        total: o.total,
+        refunded: o.refunded,
+        spCharged,
+        spRefunded,
+        spChargebacks,
+        spFees,
+        spNet,
+        outside,
+        outsideRefund,
+        revenue,
+        taxesKept,
+        cogs,
+        profit: revenue - taxesKept - cogs,
+        unpaid,
+        verified,
+        payouts: [...new Set(xs.map((x) => x.payoutDate || 'pending'))],
+        notes,
+      });
+    }
+    orders.sort((a, b) => a.created.localeCompare(b.created) || a.name.localeCompare(b.name));
+
+    const count = (code                   ) => orders.filter((o) => o.notes.some((n) => n.code === code));
+    const names = (os              ) => os.slice(0, 5).map((o) => o.name).join(', ') + (os.length > 5 ? ', …' : '');
+    if (missingOrders > 0) {
+      warnings.push({
+        code: 'orders_missing_cost',
+        level: 'warn',
+        ref: '',
+        data: { n: missingOrders, skus: [...missingSkus].slice(0, 8).join(', ') + (missingSkus.size > 8 ? ', …' : '') },
+      });
+    }
+    const outsideOrders = count('outside');
+    if (outsideOrders.length > 0) {
+      warnings.push({
+        code: 'orders_outside',
+        level: 'info',
+        ref: '',
+        amount: sum(outsideOrders, (o) => o.outside),
+        data: { n: outsideOrders.length, names: names(outsideOrders) },
+      });
+    }
+    const noCharge = count('no_charge');
+    if (noCharge.length > 0) {
+      warnings.push({ code: 'orders_sp_no_charge', level: 'warn', ref: '', data: { n: noCharge.length, names: names(noCharge) } });
+    }
+    const cur = count('currency');
+    if (cur.length > 0) warnings.push({ code: 'orders_currency', level: 'info', ref: '', data: { n: cur.length, names: names(cur) } });
+
+    const unknown = txns.filter((x) => x.category === 'charge' && x.order && !input.orders .has(x.order));
+    if (unknown.length > 0) {
+      const us = [...new Set(unknown.map((x) => x.orderName))];
+      warnings.push({
+        code: 'txn_unknown_orders',
+        level: 'info',
+        ref: '',
+        data: { n: us.length, names: us.slice(0, 5).join(', ') + (us.length > 5 ? ', …' : '') },
+      });
+    }
+  }
+
+  // 4. Tax and cost of goods per payout, so each payout shows a gross profit.
+  if (input.orders) {
+    const assigned = new Set        ();
+    const charges = [...txns].sort((a, b) => a.date.localeCompare(b.date) || a.line - b.line);
+    for (const x of charges) {
+      if (!x.order) continue;
+      const p = groups.get(x.payoutKey) ;
+      const o = input.orders.get(x.order);
+      if (!o) {
+        if (x.category === 'charge') p.unknownOrders++;
+        continue;
+      }
+      const cogs = orderCogs.get(o.key) ?? 0;
+      if (o.total > 0 && (x.category === 'charge' || x.category === 'refund')) {
+        p.tax += Math.round((o.taxes * x.amount) / o.total);
+      }
+      if (x.category === 'charge' && !assigned.has(o.key)) {
+        assigned.add(o.key);
+        p.cogs += cogs;
+      }
+      if (x.category === 'refund' && restock && o.total > 0) {
+        p.cogs -= Math.round((cogs * -x.amount) / o.total);
+      }
+    }
+  }
+  for (const p of payouts) p.profit = p.net - p.tax - p.cogs;
+
+  // 5. Month bridge: from what customers ordered to what reached the bank.
+  let bridge                = null;
+  if (opts.month) {
+    const M = opts.month;
+    const inM = (d        ) => d.startsWith(M);
+    const mTx = txns.filter((x) => inM(x.payoutDate));
+    const by = (cat          ) => sum(mTx.filter((x) => x.category === cat), (x) => x.amount);
+    const chargesInPayouts = by('charge');
+    const monthOrders = input.orders ? [...input.orders.values()].filter((o) => inM(o.created)) : [];
+    const monthKeys = new Set(monthOrders.map((o) => o.key));
+
+    const notSPItems               = [];
+    for (const o of monthOrders) {
+      const charged = sum((txByOrder.get(o.key) ?? []).filter((x) => x.category === 'charge'), (x) => x.amount);
+      const gap = o.total - charged;
+      if (Math.abs(gap) > tol) {
+        notSPItems.push({ name: o.name, amount: gap, detail: UNPAID.has(o.financialStatus) && charged === 0 ? o.financialStatus : o.method });
+      }
+    }
+    const timingOutItems               = txns
+      .filter((x) => x.category === 'charge' && monthKeys.has(x.order) && !inM(x.payoutDate))
+      .map((x) => ({ name: x.orderName, amount: x.amount, detail: x.payoutDate || 'pending' }));
+    const timingInItems               = mTx
+      .filter((x) => x.category === 'charge' && !monthKeys.has(x.order))
+      .map((x) => ({ name: x.orderName || '—', amount: x.amount, detail: input.orders?.get(x.order)?.created ?? '' }));
+
+    const ordersTotal = sum(monthOrders, (o) => o.total);
+    const notSP = sum(notSPItems, (i) => i.amount);
+    const fees = sum(mTx, (x) => x.fee);
+    const expected = sum(mTx, (x) => x.net);
+    let shopifyTotal               = null;
+    if (input.payouts) shopifyTotal = sum(input.payouts.filter((r) => inM(r.date)), (r) => r.total);
+
+    let profit                   = null;
+    if (input.orders) {
+      const keys = new Set(monthOrders.map((o) => o.name));
+      const os = orders.filter((o) => keys.has(o.name) && !o.unpaid);
+      const ver = os.filter((o) => o.verified);
+      profit = {
+        orders: os.length,
+        total: sum(os, (o) => o.profit),
+        verified: sum(ver, (o) => o.profit),
+        estimated: sum(os, (o) => o.profit) - sum(ver, (o) => o.profit),
+        verifiedCount: ver.length,
+      };
+    }
+
+    bridge = {
+      month: M,
+      currency,
+      hasOrders: !!input.orders,
+      ordersCount: monthOrders.length,
+      ordersTotal,
+      notSP,
+      notSPItems,
+      timingOut: sum(timingOutItems, (i) => i.amount),
+      timingOutItems,
+      timingIn: sum(timingInItems, (i) => i.amount),
+      timingInItems,
+      chargesInPayouts,
+      refunds: by('refund'),
+      chargebacks: by('chargeback'),
+      adjustments: by('adjustment'),
+      reserves: by('reserve'),
+      other: by('other'),
+      fees,
+      expected,
+      payoutCount: new Set(mTx.map((x) => x.payoutKey)).size,
+      shopifyTotal,
+      unexplained: shopifyTotal == null ? null : shopifyTotal - expected,
+      profit,
+    };
+  }
+
+  // 6. Metrics: the numbers to track day after day.
+  const dated = payouts.filter((p) => p.date);
+  const compared = dated.filter((p) => p.compared && p.diff != null);
+  const comparedKeys = new Set(compared.map((p) => `${p.date}|${p.currency}`));
+  const matchedKeys = new Set(
+    [...comparedKeys].filter((k) => {
+      const d = sum(compared.filter((p) => `${p.date}|${p.currency}` === k), (p) => p.diff ?? 0);
+      return Math.abs(d) <= tol;
+    }),
+  );
+  const paid = orders.filter((o) => !o.unpaid);
+  const wcount                         = {};
+  for (const w of warnings) wcount[w.code] = (wcount[w.code] ?? 0) + 1;
+  const metrics          = {
+    payouts: dated.length,
+    payoutsCompared: comparedKeys.size,
+    payoutsMatched: matchedKeys.size,
+    matchRate: comparedKeys.size ? matchedKeys.size / comparedKeys.size : null,
+    unexplainedCents: sum(compared, (p) => Math.abs(p.diff ?? 0)),
+    orders: paid.length,
+    ordersVerified: paid.filter((o) => o.verified).length,
+    verifiedRate: paid.length ? paid.filter((o) => o.verified).length / paid.length : null,
+    warnings: wcount,
+  };
+
+  return {
+    currency,
+    txnCount: txns.length,
+    payouts,
+    orders,
+    bridge,
+    warnings,
+    metrics,
+    options: { restock, tolerance: tol, month: opts.month ?? null },
+  };
+}
+
+return { InputError, parseCsv, norm, toTable, money, day, orderKey, skuKey, categorize, loadTransactions, loadPayouts, loadOrders, loadCosts, reconcile };
+})();
+__m.report = (() => {
+// Text and CSV output for a reconciliation Result, in English (for merchants) or Vietnamese.
+                                                                              
+
+                               
+
+/** 123456 -> "1,234.56"; with plus, positive numbers get a "+". */
+function fmt(c       , plus = false)         {
+  const a = Math.abs(c);
+  const s = `${Math.floor(a / 100).toLocaleString('en-US')}.${String(a % 100).padStart(2, '0')}`;
+  return (c < 0 ? '-' : plus && c > 0 ? '+' : '') + s;
+}
+
+/** 123456 -> "1234.56", for spreadsheets. */
+function plain(c              )         {
+  if (c == null) return '';
+  const a = Math.abs(c);
+  return `${c < 0 ? '-' : ''}${Math.floor(a / 100)}.${String(a % 100).padStart(2, '0')}`;
+}
+
+const pct = (x        ) => Math.round(x * 1000) / 10;
+
+const TEXT = {
+  en: {
+    title: 'Shopify Payments payout reconciliation',
+    scope: (p        , t        , cur        ) => `${p} payout${p === 1 ? '' : 's'}, ${t} transaction${t === 1 ? '' : 's'}, currency ${cur}`,
+    cols: ['Payout date', 'Status', 'Charges', 'Refunds', 'Chargebacks', 'Adj./other', 'Fees', 'Net (calc.)', 'Payout (Shopify)', 'Difference', 'Gross profit'],
+    notPaidOut: 'not paid out',
+    matched: (m        , k        , p        ) => `Matched to the cent: ${m} of ${k} payouts (${p}%).`,
+    unexplained: 'Unexplained difference, all payouts',
+    notCompared: 'Payout totals not checked: add --payouts payouts_export.csv',
+    bridgeTitle: (m        ) => `${m}: from orders to money paid out`,
+    bOrders: (n        ) => `Orders created in the month (${n})`,
+    bNotSP: 'Not collected through Shopify Payments',
+    bTimingOut: 'Charged this month, paid out later',
+    bTimingIn: 'Earlier orders paid out this month',
+    bCharges: "Charges in this month's payouts",
+    bRefunds: 'Refunds',
+    bChargebacks: 'Chargebacks',
+    bAdjustments: 'Adjustments',
+    bReserves: 'Reserves held / released',
+    bOther: 'Other',
+    bFees: 'Shopify Payments fees',
+    bExpected: (n        ) => `Should reach the bank (${n} payout${n === 1 ? '' : 's'})`,
+    bShopify: 'Payouts export says',
+    bUnexplained: 'Unexplained',
+    bOk: 'matches',
+    bCheck: (ds        ) => `check payout ${ds}`,
+    bNoOrders: 'Add --orders to see how order revenue turns into payouts.',
+    profitTitle: (m        ) => `Gross profit, orders created in ${m}`,
+    pTotal: 'Gross profit',
+    pVerified: (n        , k        ) => `checked against payouts (${n} of ${k} orders)`,
+    pEstimated: 'estimated (see notes in orders.csv)',
+    pDef: "Gross profit = money received - sales tax kept - cost of goods. Not included: shipping labels, ads, apps, other gateways' fees.",
+    restockOn: 'Refunded items are assumed to go back to stock (--restock).',
+    restockOff: 'Refunded items are assumed not to go back to stock; add --restock if they do.',
+    checkTitle: 'Check these',
+    noMonth: 'Add --month YYYY-MM for the month summary.',
+    written: (d        ) => `Files written to ${d}/`,
+    yes: 'yes',
+    no: 'no',
+    payoutCsv: ['Payout date', 'Payout ID', 'Status', 'Currency', 'Transactions', 'Charges', 'Refunds', 'Chargebacks', 'Adjustments', 'Reserves', 'Other', 'Fees', 'Net (calculated)', 'Payout (Shopify)', 'Difference', 'Bank reference', 'Sales tax', 'Cost of goods', 'Gross profit', 'Charges without order data', 'Notes'],
+    orderCsv: ['Order', 'Created', 'Currency', 'Payment method', 'Financial status', 'Order total', 'Refunded', 'Charged via Shopify Payments', 'Refunded via Shopify Payments', 'Chargebacks', 'Shopify Payments fees', 'Shopify Payments net', 'Paid outside Shopify Payments', 'Refunded outside Shopify Payments', 'Money received', 'Sales tax kept', 'Cost of goods', 'Gross profit', 'Checked against payouts', 'Payout dates', 'Notes'],
+    warnCsv: ['Level', 'Code', 'Reference', 'Amount', 'Message'],
+    note: (n           )         => {
+      switch (n.code) {
+        case 'outside': return `paid outside Shopify Payments: ${fmt(n.amount)} (${n.method || 'unknown method'})`;
+        case 'outside_refund': return `refunded outside Shopify Payments: ${fmt(n.amount)}`;
+        case 'pending': return 'not paid out yet';
+        case 'missing_cost': return `no cost for ${n.skus.join(', ')}`;
+        case 'currency': return `payout in ${n.currency}: order totals not compared`;
+        case 'unpaid': return `${n.status}: not collected`;
+        case 'chargeback': return `chargeback ${fmt(n.amount)}`;
+        case 'no_charge': return 'no charge in the transactions export';
+      }
+    },
+    warn: (w         )         => {
+      const d = w.data ?? {};
+      const a = w.amount == null ? '' : fmt(w.amount);
+      switch (w.code) {
+        case 'sign_flipped': return `Refunds in the transactions file are positive numbers (${d.n}); they were treated as money out.`;
+        case 'fee_vat': return `Transactions where Amount - Net is not equal to Fee (${d.n}), maybe tax on fees. Amount - Net was used as the fee.`;
+        case 'other_types': return `Transaction types counted as "other": ${d.types}.`;
+        case 'pending_txns': return `Transactions not in a payout yet (${d.n}): ${a}.`;
+        case 'payout_mismatch': {
+          const where = d.parts === 'total_only'
+            ? 'Every part matches and only the total differs: a transaction may be missing from the transactions export, or the payout was changed by hand.'
+            : `Parts that differ: ${String(d.parts).replace(/,/g, ', ')}.`;
+          return `Payout ${w.ref}: payouts export says ${fmt(Number(d.shopify))}, transactions add up to ${fmt(Number(d.net))} (difference ${fmt(w.amount ?? 0, true)}). ${where}`;
+        }
+        case 'payout_failed': return `Payout ${w.ref} has the status "failed".`;
+        case 'payout_not_in_export': return `Payout ${w.ref} (${a}) is in the transactions file but not in the payouts export.`;
+        case 'payout_no_transactions': return `Payout ${w.ref} (${a}) is in the payouts export but has no transactions. Export transactions for the same dates.`;
+        case 'no_costs': return 'No product cost file: gross profit does not subtract cost of goods.';
+        case 'duplicate_sku_cost': return `SKU ${w.ref} has more than one cost in the cost file; the last one (${a}) was used.`;
+        case 'orders_missing_cost': return `Orders with products that have no cost (${d.n}): ${d.skus}.`;
+        case 'orders_outside': return `Orders paid partly or fully outside Shopify Payments (${d.n}, total ${a}): ${d.names}. Their fees are not included.`;
+        case 'orders_sp_no_charge': return `Orders that list Shopify Payments but have no charge in the transactions file (${d.n}): ${d.names}. The export may not cover their dates.`;
+        case 'orders_currency': return `Orders in a different currency from their payout (${d.n}): ${d.names}. Their order totals were not compared.`;
+        case 'txn_unknown_orders': return `Orders with charges that are not in the orders export (${d.n}): ${d.names}. Their tax and cost of goods are unknown.`;
+        default: return w.code;
+      }
+    },
+  },
+  vi: {
+    title: 'Đối chiếu payout Shopify Payments',
+    scope: (p        , t        , cur        ) => `${p} payout, ${t} giao dịch, tiền tệ ${cur}`,
+    cols: ['Ngày payout', 'Trạng thái', 'Tiền thu', 'Hoàn tiền', 'Chargeback', 'Đ.chỉnh/khác', 'Phí', 'Thực nhận (tính)', 'Payout (Shopify)', 'Chênh lệch', 'Lãi gộp'],
+    notPaidOut: 'chưa về',
+    matched: (m        , k        , p        ) => `Khớp tới từng cent: ${m}/${k} payout (${p}%).`,
+    unexplained: 'Tổng chênh lệch chưa giải thích',
+    notCompared: 'Chưa so với tổng payout: thêm --payouts payouts_export.csv',
+    bridgeTitle: (m        ) => `${m}: từ đơn hàng tới tiền về tài khoản`,
+    bOrders: (n        ) => `Đơn tạo trong tháng (${n})`,
+    bNotSP: 'Không thu qua Shopify Payments',
+    bTimingOut: 'Thu trong tháng, về tài khoản sau',
+    bTimingIn: 'Đơn trước đó, về trong tháng này',
+    bCharges: 'Tiền thu trong các payout của tháng',
+    bRefunds: 'Hoàn tiền',
+    bChargebacks: 'Chargeback',
+    bAdjustments: 'Điều chỉnh',
+    bReserves: 'Tiền bị giữ / trả lại',
+    bOther: 'Khác',
+    bFees: 'Phí Shopify Payments',
+    bExpected: (n        ) => `Lẽ ra về tài khoản (${n} payout)`,
+    bShopify: 'File payout của Shopify ghi',
+    bUnexplained: 'Chưa giải thích',
+    bOk: 'khớp',
+    bCheck: (ds        ) => `xem payout ${ds}`,
+    bNoOrders: 'Thêm --orders để thấy doanh thu đơn hàng biến thành tiền về thế nào.',
+    profitTitle: (m        ) => `Lãi gộp của đơn tạo trong ${m}`,
+    pTotal: 'Lãi gộp',
+    pVerified: (n        , k        ) => `đã khớp với payout (${n}/${k} đơn)`,
+    pEstimated: 'ước tính (xem ghi chú trong orders.csv)',
+    pDef: 'Lãi gộp = tiền thực nhận - thuế bán hàng phải nộp - giá vốn. Chưa tính: phí ship thực, quảng cáo, phí app, phí của cổng thanh toán khác.',
+    restockOn: 'Giả định hàng bị hoàn quay về kho (--restock).',
+    restockOff: 'Giả định hàng bị hoàn không quay về kho; thêm --restock nếu có.',
+    checkTitle: 'Cần xem',
+    noMonth: 'Thêm --month YYYY-MM để xem tóm tắt theo tháng.',
+    written: (d        ) => `Đã ghi file vào ${d}/`,
+    yes: 'có',
+    no: 'không',
+    payoutCsv: ['Ngày payout', 'Payout ID', 'Trạng thái', 'Tiền tệ', 'Số giao dịch', 'Tiền thu', 'Hoàn tiền', 'Chargeback', 'Điều chỉnh', 'Tiền giữ lại', 'Khác', 'Phí', 'Thực nhận (tính)', 'Payout (Shopify)', 'Chênh lệch', 'Mã ngân hàng', 'Thuế bán hàng', 'Giá vốn', 'Lãi gộp', 'Giao dịch thiếu dữ liệu đơn', 'Ghi chú'],
+    orderCsv: ['Đơn', 'Ngày tạo', 'Tiền tệ', 'Cách thanh toán', 'Trạng thái thanh toán', 'Tổng đơn', 'Đã hoàn', 'Thu qua Shopify Payments', 'Hoàn qua Shopify Payments', 'Chargeback', 'Phí Shopify Payments', 'Thực nhận Shopify Payments', 'Thu ngoài Shopify Payments', 'Hoàn ngoài Shopify Payments', 'Tiền thực nhận', 'Thuế phải nộp', 'Giá vốn', 'Lãi gộp', 'Đã khớp payout', 'Ngày payout', 'Ghi chú'],
+    warnCsv: ['Mức', 'Mã', 'Tham chiếu', 'Số tiền', 'Nội dung'],
+    note: (n           )         => {
+      switch (n.code) {
+        case 'outside': return `thu ngoài Shopify Payments: ${fmt(n.amount)} (${n.method || 'không rõ cách thanh toán'})`;
+        case 'outside_refund': return `hoàn ngoài Shopify Payments: ${fmt(n.amount)}`;
+        case 'pending': return 'chưa về tài khoản';
+        case 'missing_cost': return `thiếu giá vốn: ${n.skus.join(', ')}`;
+        case 'currency': return `payout bằng ${n.currency}: không so tổng đơn`;
+        case 'unpaid': return `${n.status}: chưa thu tiền`;
+        case 'chargeback': return `chargeback ${fmt(n.amount)}`;
+        case 'no_charge': return 'không thấy giao dịch thu trong file';
+      }
+    },
+    warn: (w         )         => {
+      const d = w.data ?? {};
+      const a = w.amount == null ? '' : fmt(w.amount);
+      switch (w.code) {
+        case 'sign_flipped': return `Hoàn tiền trong file giao dịch là số dương (${d.n} dòng); đã coi là tiền ra.`;
+        case 'fee_vat': return `${d.n} giao dịch có Amount - Net khác Fee (thuế trên phí?). Đã dùng Amount - Net làm phí.`;
+        case 'other_types': return `Loại giao dịch xếp vào "khác": ${d.types}.`;
+        case 'pending_txns': return `${d.n} giao dịch (${a}) chưa nằm trong payout nào.`;
+        case 'payout_mismatch': {
+          const parts                         = { charges: 'tiền thu', refunds: 'hoàn tiền', fees: 'phí', adjustments: 'điều chỉnh', reserves: 'tiền giữ lại' };
+          const where = d.parts === 'total_only'
+            ? 'Mọi thành phần đều khớp, chỉ tổng là lệch: có thể file giao dịch thiếu một dòng, hoặc payout bị sửa tay.'
+            : `Thành phần lệch: ${String(d.parts).split(',').map((p) => parts[p] ?? p).join(', ')}.`;
+          return `Payout ${w.ref}: file payout ghi ${fmt(Number(d.shopify))}, cộng giao dịch ra ${fmt(Number(d.net))} (lệch ${fmt(w.amount ?? 0, true)}). ${where}`;
+        }
+        case 'payout_failed': return `Payout ${w.ref} có trạng thái "failed".`;
+        case 'payout_not_in_export': return `Payout ${w.ref} (${a}) có trong file giao dịch nhưng không có trong file payout.`;
+        case 'payout_no_transactions': return `Payout ${w.ref} (${a}) có trong file payout nhưng không có giao dịch nào. Hãy xuất giao dịch cùng khoảng ngày.`;
+        case 'no_costs': return 'Chưa có file giá vốn: lãi gộp chưa trừ giá vốn.';
+        case 'duplicate_sku_cost': return `SKU ${w.ref} có nhiều giá vốn trong file; đã dùng giá cuối (${a}).`;
+        case 'orders_missing_cost': return `${d.n} đơn có sản phẩm thiếu giá vốn: ${d.skus}.`;
+        case 'orders_outside': return `${d.n} đơn thu một phần hoặc toàn bộ ngoài Shopify Payments (${a}): ${d.names}. Chưa trừ phí của các đơn này.`;
+        case 'orders_sp_no_charge': return `${d.n} đơn ghi Shopify Payments nhưng không có giao dịch thu trong file: ${d.names}. Có thể file giao dịch không phủ ngày của các đơn này.`;
+        case 'orders_currency': return `${d.n} đơn khác tiền tệ với payout: ${d.names}. Không so tổng đơn.`;
+        case 'txn_unknown_orders': return `${d.n} đơn có tiền thu nhưng không có trong file đơn hàng: ${d.names}. Chưa biết thuế và giá vốn.`;
+        default: return w.code;
+      }
+    },
+  },
+};
+
+function table(head          , rows            , left          )         {
+  const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+  const line = (r          ) =>
+    r.map((v, i) => (left.includes(i) ? v.padEnd(widths[i]) : v.padStart(widths[i]))).join('  ').trimEnd();
+  return [line(head), widths.map((w) => '-'.repeat(w)).join('  '), ...rows.map(line)].join('\n');
+}
+
+function items(xs              , max = 3)         {
+  if (xs.length === 0) return '';
+  const shown = xs.slice(0, max).map((i) => `${i.name} ${fmt(i.amount)}${i.detail ? ` (${i.detail})` : ''}`);
+  return shown.join('; ') + (xs.length > max ? `; +${xs.length - max}` : '');
+}
+
+function renderSummary(r        , lang      )         {
+  const t = TEXT[lang];
+  const out           = [];
+  const dated = r.payouts.filter((p) => p.date).length;
+  out.push(t.title, t.scope(dated, r.txnCount, r.currency), '');
+
+  const rows = r.payouts.map((p) => [
+    p.date || t.notPaidOut,
+    p.status,
+    fmt(p.charges),
+    fmt(p.refunds),
+    fmt(p.chargebacks),
+    fmt(p.adjustments + p.reserves + p.other),
+    fmt(-p.fees),
+    fmt(p.net),
+    p.shopifyTotal == null ? '—' : fmt(p.shopifyTotal),
+    p.diff == null ? '—' : Math.abs(p.diff) <= r.options.tolerance ? 'OK' : fmt(p.diff, true),
+    fmt(p.profit),
+  ]);
+  out.push(table(t.cols, rows, [0, 1]), '');
+
+  const m = r.metrics;
+  if (m.payoutsCompared > 0) {
+    out.push(t.matched(m.payoutsMatched, m.payoutsCompared, pct(m.matchRate ?? 0)));
+    out.push(`${t.unexplained}: ${fmt(m.unexplainedCents)}`);
+  } else out.push(t.notCompared);
+  out.push('');
+
+  const b = r.bridge;
+  if (b) {
+    out.push(t.bridgeTitle(b.month));
+    const W = 44;
+    const ln = (label        , c       , detail = '', plus = true) =>
+      `  ${label.padEnd(W)}${fmt(c, plus).padStart(12)}${detail ? `   ${detail}` : ''}`;
+    if (b.hasOrders) {
+      out.push(ln(t.bOrders(b.ordersCount), b.ordersTotal, '', false));
+      out.push(ln(t.bNotSP, -b.notSP, items(b.notSPItems)));
+      out.push(ln(t.bTimingOut, -b.timingOut, items(b.timingOutItems)));
+      out.push(ln(t.bTimingIn, b.timingIn, items(b.timingInItems)));
+      out.push(`  ${''.padEnd(W)}${'-'.repeat(12)}`);
+    }
+    out.push(ln(t.bCharges, b.chargesInPayouts, '', false));
+    out.push(ln(t.bRefunds, b.refunds));
+    out.push(ln(t.bChargebacks, b.chargebacks));
+    out.push(ln(t.bAdjustments, b.adjustments));
+    out.push(ln(t.bReserves, b.reserves));
+    if (b.other !== 0) out.push(ln(t.bOther, b.other));
+    out.push(ln(t.bFees, -b.fees));
+    out.push(`  ${''.padEnd(W)}${'-'.repeat(12)}`);
+    out.push(ln(t.bExpected(b.payoutCount), b.expected, '', false));
+    if (b.shopifyTotal != null && b.unexplained != null) {
+      out.push(ln(t.bShopify, b.shopifyTotal, '', false));
+      const ok = Math.abs(b.unexplained) <= r.options.tolerance;
+      const bad = r.payouts
+        .filter((p) => p.date.startsWith(b.month) && p.diff != null && Math.abs(p.diff) > r.options.tolerance)
+        .map((p) => p.date);
+      out.push(ln(t.bUnexplained, b.unexplained, ok ? t.bOk : bad.length ? t.bCheck(bad.join(', ')) : ''));
+    }
+    if (!b.hasOrders) out.push('', t.bNoOrders);
+    out.push('');
+
+    if (b.profit) {
+      out.push(t.profitTitle(b.month));
+      out.push(`  ${t.pTotal.padEnd(W)}${fmt(b.profit.total).padStart(12)}`);
+      out.push(`    ${t.pVerified(b.profit.verifiedCount, b.profit.orders).padEnd(W - 2)}${fmt(b.profit.verified).padStart(12)}`);
+      out.push(`    ${t.pEstimated.padEnd(W - 2)}${fmt(b.profit.estimated).padStart(12)}`);
+      out.push(`  ${t.pDef}`, `  ${r.options.restock ? t.restockOn : t.restockOff}`, '');
+    }
+  } else out.push(t.noMonth, '');
+
+  if (r.warnings.length > 0) {
+    out.push(t.checkTitle);
+    const order = { error: 0, warn: 1, info: 2 }         ;
+    const ws = [...r.warnings].sort((a, b) => order[a.level] - order[b.level]);
+    for (const w of ws) out.push(`  [${w.level}] ${t.warn(w)}`);
+    out.push('');
+  }
+  return out.join('\n');
+}
+
+function csv(rows                       )         {
+  const esc = (v                 ) => {
+    const s = String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return rows.map((r) => r.map(esc).join(',')).join('\n') + '\n';
+}
+
+function payoutsCsv(r        , lang      )         {
+  const t = TEXT[lang];
+  return csv([
+    t.payoutCsv,
+    ...r.payouts.map((p) => [
+      p.date || t.notPaidOut,
+      p.id,
+      p.status,
+      p.currency,
+      p.txnCount,
+      plain(p.charges),
+      plain(p.refunds),
+      plain(p.chargebacks),
+      plain(p.adjustments),
+      plain(p.reserves),
+      plain(p.other),
+      plain(-p.fees),
+      plain(p.net),
+      plain(p.shopifyTotal),
+      plain(p.diff),
+      p.bankRef,
+      plain(p.tax),
+      plain(p.cogs),
+      plain(p.profit),
+      p.unknownOrders,
+      p.notes.join('; '),
+    ]),
+  ]);
+}
+
+function ordersCsv(r        , lang      )         {
+  const t = TEXT[lang];
+  return csv([
+    t.orderCsv,
+    ...r.orders.map((o) => [
+      o.name,
+      o.created,
+      o.currency,
+      o.method,
+      o.status,
+      plain(o.total),
+      plain(o.refunded),
+      plain(o.spCharged),
+      plain(o.spRefunded),
+      plain(o.spChargebacks),
+      plain(-o.spFees),
+      plain(o.spNet),
+      plain(o.outside),
+      plain(o.outsideRefund),
+      plain(o.revenue),
+      plain(o.taxesKept),
+      plain(o.cogs),
+      plain(o.profit),
+      o.verified ? t.yes : t.no,
+      o.payouts.join(' '),
+      o.notes.map(t.note).join('; '),
+    ]),
+  ]);
+}
+
+function warningsCsv(r        , lang      )         {
+  const t = TEXT[lang];
+  return csv([t.warnCsv, ...r.warnings.map((w) => [w.level, w.code, w.ref, plain(w.amount ?? null), t.warn(w)])]);
+}
+
+return { fmt, plain, TEXT, renderSummary, payoutsCsv, ordersCsv, warningsCsv };
+})();
+__m.app = (() => {
+// Browser page: drop Shopify CSV exports and see every payout reconciled.
+// Everything runs here; nothing is uploaded and no network request is made.
+const { InputError, loadCosts, loadOrders, loadPayouts, loadTransactions, reconcile, toTable } = __m.lib;
+                                                                                                      
+const { TEXT, fmt, ordersCsv, payoutsCsv } = __m.report;
+                                         
+
+const SAMPLE                         = {"orders_export.csv":"Name,Email,Financial Status,Paid at,Currency,Subtotal,Shipping,Taxes,Total,Discount Amount,Created at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem SKU,Billing Name,Payment Method,Refunded Amount,Id\n#1001,,paid,2026-10-30 18:20:11 -0500,USD,40.00,6.00,4.00,50.00,0.00,2026-10-30 18:20:11 -0500,1,Black tee,40.00,TEE-BLK,,Shopify Payments,0.00,5000000001\n#1002,,paid,2026-11-02 10:15:03 -0500,USD,100.00,0.00,8.00,108.00,0.00,2026-11-02 10:15:03 -0500,2,Black tee,40.00,TEE-BLK,,Shopify Payments,0.00,5000000002\n#1002,,,,,,,,,,,1,Mug,20.00,MUG-01,,,,\n#1003,,refunded,2026-11-04 09:01:44 -0500,USD,50.00,0.00,4.00,54.00,0.00,2026-11-04 09:01:44 -0500,1,Hat,50.00,HAT-01,,Shopify Payments,54.00,5000000003\n#1004,,paid,2026-11-06 12:00:00 -0500,USD,60.00,10.00,5.60,75.60,0.00,2026-11-06 12:00:00 -0500,3,Mug,20.00,MUG-01,,PayPal Express Checkout,0.00,5000000004\n#1005,,paid,2026-11-08 16:40:00 -0500,USD,60.00,0.00,4.80,64.80,0.00,2026-11-08 16:40:00 -0500,2,Poster,30.00,POSTER-01,,Shopify Payments + gift_card,0.00,5000000005\n#1006,,paid,2026-11-29 21:05:00 -0500,USD,40.00,0.00,3.20,43.20,0.00,2026-11-29 21:05:00 -0500,1,Black tee,40.00,TEE-BLK,,Shopify Payments,0.00,5000000006\n#1007,,paid,2026-11-20 19:45:00 -0500,USD,100.00,0.00,8.00,108.00,0.00,2026-11-20 19:45:00 -0500,5,Mug,20.00,MUG-01,,Shopify Payments,0.00,5000000007\n#1008,,paid,2026-11-10 11:12:00 -0500,USD,200.00,0.00,16.00,216.00,0.00,2026-11-10 11:12:00 -0500,10,Mug,20.00,MUG-01,,Shopify Payments,0.00,5000000008\n#1009,,paid,2026-11-14 13:00:00 -0500,USD,50.00,0.00,4.00,54.00,0.00,2026-11-14 13:00:00 -0500,1,Hat,50.00,HAT-01,,Shopify Payments,0.00,5000000009\n#1010,,paid,2026-11-25 12:00:00 -0500,USD,300.00,0.00,24.00,324.00,0.00,2026-11-25 12:00:00 -0500,15,Mug,20.00,MUG-01,,Shopify Payments,0.00,5000000010\n#1011,,voided,,USD,40.00,0.00,0.00,40.00,0.00,2026-11-27 09:00:00 -0500,1,Black tee,40.00,TEE-BLK,,Shopify Payments,0.00,5000000011\n","payment_transactions_export.csv":"Transaction Date,Type,Order,Card Brand,Card Source,Payout Status,Payout Date,Payout ID,Available On,Amount,Fee,Net,Checkout,Payment Method Name,Presentment Amount,Presentment Currency,Currency\n2026-10-30 18:20:11 -0500,charge,#1001,visa,online,paid,2026-11-03,90000001,2026-11-03,50.00,1.75,48.25,,card,50.00,USD,USD\n2026-11-02 10:15:03 -0500,charge,#1002,mastercard,online,paid,2026-11-05,90000002,2026-11-05,108.00,3.43,104.57,,card,108.00,USD,USD\n2026-11-04 09:01:44 -0500,charge,#1003,visa,online,paid,2026-11-05,90000002,2026-11-05,54.00,1.87,52.13,,card,54.00,USD,USD\n2026-11-08 16:40:00 -0500,charge,#1005,visa,online,paid,2026-11-12,90000003,2026-11-12,44.80,1.60,43.20,,card,44.80,USD,USD\n2026-11-10 08:30:00 -0500,refund,#1003,visa,online,paid,2026-11-12,90000003,2026-11-12,-54.00,0.00,-54.00,,card,-54.00,USD,USD\n2026-11-10 11:12:00 -0500,charge,#1008,amex,online,paid,2026-11-12,90000003,2026-11-12,216.00,6.56,209.44,,card,216.00,USD,USD\n2026-11-14 13:00:00 -0500,charge,#1009,visa,online,paid,2026-11-17,90000004,2026-11-17,54.00,1.87,52.13,,card,54.00,USD,USD\n2026-11-15 00:00:00 -0500,adjustment,,,,paid,2026-11-17,90000004,2026-11-17,-5.00,0.00,-5.00,,,,,USD\n2026-11-15 00:00:00 -0500,reserved_funds,,,,paid,2026-11-17,90000004,2026-11-17,-10.00,0.00,-10.00,,,,,USD\n2026-11-20 19:45:00 -0500,charge,#1007,visa,online,paid,2026-11-24,90000005,2026-11-24,108.00,3.43,104.57,,card,108.00,USD,USD\n2026-11-22 00:00:00 -0500,reserved_funds,,,,paid,2026-11-24,90000005,2026-11-24,10.00,0.00,10.00,,,,,USD\n2026-11-25 12:00:00 -0500,charge,#1010,mastercard,online,paid,2026-11-28,90000006,2026-11-28,324.00,9.70,314.30,,card,324.00,USD,USD\n2026-11-26 07:00:00 -0500,chargeback,#1007,visa,online,paid,2026-11-28,90000006,2026-11-28,-108.00,15.00,-123.00,,card,-108.00,USD,USD\n2026-11-29 21:05:00 -0500,charge,#1006,visa,online,in_transit,2026-12-01,90000007,2026-12-01,43.20,1.55,41.65,,card,43.20,USD,USD\n","payouts_export.csv":"Payout Date,Status,Charges,Refunds,Adjustments,Marketplace Sales Tax,Advances,Reserved Funds,Fees,Retried Amount,Total,Currency,Bank Reference\n2026-11-03,paid,50.00,0.00,0.00,0.00,0.00,0.00,-1.75,0.00,48.25,USD,SAMPLE-0001\n2026-11-05,paid,162.00,0.00,0.00,0.00,0.00,0.00,-5.30,0.00,156.70,USD,SAMPLE-0002\n2026-11-12,paid,260.80,-54.00,0.00,0.00,0.00,0.00,-8.16,0.00,198.64,USD,SAMPLE-0003\n2026-11-17,paid,54.00,0.00,-5.00,0.00,0.00,-10.00,-1.87,0.00,37.13,USD,SAMPLE-0004\n2026-11-24,paid,108.00,0.00,0.00,0.00,0.00,10.00,-3.43,0.00,114.57,USD,SAMPLE-0005\n2026-11-28,paid,324.00,0.00,-108.00,0.00,0.00,0.00,-24.70,0.00,190.30,USD,SAMPLE-0006\n2026-12-01,in_transit,43.20,0.00,0.00,0.00,0.00,0.00,-1.55,0.00,41.65,USD,SAMPLE-0007\n","products_export.csv":"Title,URL handle,SKU,Price,Cost per item\nBlack tee,black-tee,TEE-BLK,40.00,12.00\nBlack tee,black-tee,,,\nMug,mug,MUG-01,20.00,9.00\nHat,hat,HAT-01,50.00,15.00\nPoster,poster,POSTER-01,30.00,\n"};
+
+                                                            
+                  
+             
+               
+                    
+                      
+                                
+                  
+ 
+
+const ps = (n        , w        ) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const EN = {
+  sub: 'for Shopify Payments',
+  drop: 'Drop your Shopify CSV exports here',
+  dropHint: 'Payment transactions (required), payouts, orders and products, in any order.',
+  choose: 'Choose files',
+  privacy: 'Files are read in this browser and never leave it. This page uploads nothing and makes no network requests.',
+  kinds: { transactions: 'Payment transactions', payouts: 'Payouts', orders: 'Orders', costs: 'Product costs' }                        ,
+  unknown: 'Not a file this page reads',
+  zip: 'Unzip it first, then drop the CSV',
+  rows: (n        ) => `${n} rows`,
+  remove: 'Remove',
+  month: 'Month',
+  restock: 'Refunded items go back to stock',
+  sample: 'Sample data from a fictional store. Drop your own files to replace it.',
+  showSample: 'Show sample data',
+  needTx: 'Add the payment transactions export to start.',
+  headAll: (k        ) => (k === 1 ? 'The payout matches to the cent.' : `All ${k} payouts match to the cent.`),
+  headSome: (m        , k        , amt        , dates        ) =>
+    `${m} of ${ps(k, 'payout')} ${m === 1 ? 'matches' : 'match'} to the cent. ${amt} is unexplained, in the payout of ${dates}.`,
+  headNone: (p        , t        ) => `${ps(p, 'payout')} rebuilt from ${ps(t, 'transaction')}. Add the payouts export to check each total.`,
+  figBank: (m        ) => `Should reach the bank, ${m}`,
+  figBankSub: (n        ) => ps(n, 'payout'),
+  figFees: 'Shopify Payments fees',
+  figFeesSub: (p        ) => `${p}% of charges`,
+  figProfit: 'Gross profit, orders of the month',
+  figProfitSub: (n        , k        ) => `${n} of ${k} orders checked against payouts`,
+  payoutsH: 'Payouts',
+  payoutsNote: 'Select a payout to see the transactions in it.',
+  txCols: ['Date', 'Type', 'Order', 'Amount', 'Fee', 'Net'],
+  ordersH: 'Orders',
+  attention: (n        ) => `Needs a look (${n})`,
+  allOrders: (n        ) => `All orders (${n})`,
+  allChecked: 'Every order is checked against its payouts.',
+  noOrders: 'Add the orders export to see what each order earned.',
+  oCols: ['Order', 'Created', 'Paid with', 'Total', 'Received', 'Tax kept', 'Cost of goods', 'Gross profit', 'Checked', 'Notes'],
+  checkH: 'Check these',
+  noWarn: 'Nothing to check.',
+  levels: { error: 'Mismatch', warn: 'Check', info: 'Note' }                         ,
+  exportH: 'Take the results with you',
+  copyPayouts: 'Copy payouts (CSV)',
+  copyOrders: 'Copy orders (CSV)',
+  copySummary: 'Copy summary for the developer',
+  download: (what        ) => `Download ${what}`,
+  summaryNote: 'The summary holds counts, dates, amounts and column names: no order numbers, no customer data.',
+  copied: 'Copied.',
+  copyFail: 'Copying was blocked here. Select the text below and copy it.',
+  howH: 'How to export the files from Shopify',
+  how: [
+    'Payment transactions (required): on the Payouts page, export the transactions. Since January 2026 the file has a Payout ID column.',
+    'Payouts: on the Payouts page, export the list of payouts. Shopify emails it to the store owner; unzip it if it comes as a .zip.',
+    'Orders: Orders, then Export, as a plain CSV file.',
+    'Product costs: Products, then Export. The page reads the SKU and Cost per item columns. A two-column sku,cost file also works.',
+  ],
+  howTip: 'Export the same dates for every file, with about a week extra on each side of the month.',
+  assumeH: 'What this page assumes',
+  assume: [
+    'Refunds are money out. If every refund in the file is a positive number, the page flips the sign and says so.',
+    'Fee = Amount minus Net, so any tax on fees is included.',
+    'The payouts export has no payout ID, so payouts are matched on date and currency.',
+    'Only Shopify Payments shows exact fees. Orders paid with PayPal, gift cards or other methods count as paid outside and are marked as estimates.',
+    "Cost of goods uses today's Cost per item, because Shopify keeps no cost history.",
+    'Not included: shipping labels, ads, apps, import duties.',
+  ],
+  credit: 'An independent tool, not made by or affiliated with Shopify.',
+  bridgeNoOrders: 'Add the orders export to start this walk from what customers ordered.',
+  restockOn: 'Refunded items are counted as back in stock.',
+  restockOff: 'Refunded items are counted as not back in stock; tick the box above if they are.',
+};
+                        
+const VI         = {
+  sub: 'cho Shopify Payments',
+  drop: 'Thả các file CSV xuất từ Shopify vào đây',
+  dropHint: 'Giao dịch thanh toán (bắt buộc), payout, đơn hàng, sản phẩm; thứ tự tuỳ ý.',
+  choose: 'Chọn file',
+  privacy: 'File được đọc ngay trong trình duyệt này và không rời khỏi máy. Trang không tải file lên và không gửi gì qua mạng.',
+  kinds: { transactions: 'Giao dịch thanh toán', payouts: 'Payout', orders: 'Đơn hàng', costs: 'Giá vốn sản phẩm' },
+  unknown: 'Trang không đọc loại file này',
+  zip: 'Giải nén trước, rồi thả file CSV',
+  rows: (n) => `${n} dòng`,
+  remove: 'Bỏ',
+  month: 'Tháng',
+  restock: 'Hàng hoàn quay về kho',
+  sample: 'Dữ liệu mẫu của một cửa hàng giả. Thả file của bạn để thay.',
+  showSample: 'Xem dữ liệu mẫu',
+  needTx: 'Thêm file giao dịch thanh toán để bắt đầu.',
+  headAll: (k) => `Cả ${k} payout đều khớp tới từng cent.`,
+  headSome: (m, k, amt, dates) => `${m}/${k} payout khớp tới từng cent. Còn ${amt} chưa giải thích được, ở payout ${dates}.`,
+  headNone: (p, t) => `Dựng lại ${p} payout từ ${t} giao dịch. Thêm file payout để kiểm tra từng khoản.`,
+  figBank: (m) => `Lẽ ra về tài khoản, ${m}`,
+  figBankSub: (n) => `${n} payout`,
+  figFees: 'Phí Shopify Payments',
+  figFeesSub: (p) => `${p}% tiền thu`,
+  figProfit: 'Lãi gộp, đơn trong tháng',
+  figProfitSub: (n, k) => `${n}/${k} đơn đã khớp với payout`,
+  payoutsH: 'Các payout',
+  payoutsNote: 'Chọn một payout để xem các giao dịch trong đó.',
+  txCols: ['Ngày', 'Loại', 'Đơn', 'Số tiền', 'Phí', 'Thực nhận'],
+  ordersH: 'Đơn hàng',
+  attention: (n) => `Cần xem (${n})`,
+  allOrders: (n) => `Tất cả đơn (${n})`,
+  allChecked: 'Mọi đơn đều đã khớp với payout.',
+  noOrders: 'Thêm file đơn hàng để xem mỗi đơn lãi bao nhiêu.',
+  oCols: ['Đơn', 'Ngày tạo', 'Thanh toán', 'Tổng đơn', 'Thực nhận', 'Thuế phải nộp', 'Giá vốn', 'Lãi gộp', 'Đã khớp', 'Ghi chú'],
+  checkH: 'Cần xem',
+  noWarn: 'Không có gì cần xem.',
+  levels: { error: 'Lệch', warn: 'Cần xem', info: 'Ghi chú' },
+  exportH: 'Mang kết quả đi',
+  copyPayouts: 'Chép bảng payout (CSV)',
+  copyOrders: 'Chép bảng đơn (CSV)',
+  copySummary: 'Chép tóm tắt gửi developer',
+  download: (what) => `Tải ${what}`,
+  summaryNote: 'Tóm tắt chỉ có số lượng, ngày, số tiền và tên cột: không có mã đơn, không có dữ liệu khách.',
+  copied: 'Đã chép.',
+  copyFail: 'Trang này bị chặn chép. Hãy chọn đoạn chữ bên dưới và tự chép.',
+  howH: 'Cách xuất file từ Shopify',
+  how: [
+    'Giao dịch thanh toán (bắt buộc): ở trang Payouts, xuất danh sách giao dịch. Từ 01/2026 file có cột Payout ID.',
+    'Payout: ở trang Payouts, xuất danh sách payout. Shopify gửi file qua email chủ shop; nếu là .zip thì giải nén.',
+    'Đơn hàng: Orders, rồi Export, chọn file CSV thường.',
+    'Giá vốn: Products, rồi Export. Trang đọc cột SKU và Cost per item. File hai cột sku,cost cũng được.',
+  ],
+  howTip: 'Xuất cùng khoảng ngày cho mọi file, rộng hơn tháng cần xem khoảng một tuần ở mỗi đầu.',
+  assumeH: 'Trang này giả định gì',
+  assume: [
+    'Hoàn tiền là tiền ra. Nếu mọi dòng hoàn tiền trong file là số dương, trang tự đảo dấu và báo ra.',
+    'Phí = Amount trừ Net, nên đã gồm thuế trên phí nếu có.',
+    'File payout không có Payout ID, nên payout được ghép theo ngày và tiền tệ.',
+    'Chỉ Shopify Payments có phí chính xác. Đơn trả qua PayPal, gift card hay cách khác được tính là thu ngoài và đánh dấu là ước tính.',
+    'Giá vốn lấy theo Cost per item hiện tại, vì Shopify không lưu lịch sử giá vốn.',
+    'Chưa tính: phí nhãn vận chuyển, quảng cáo, phí app, thuế nhập khẩu.',
+  ],
+  credit: 'Công cụ độc lập, không do Shopify làm và không liên kết với Shopify.',
+  bridgeNoOrders: 'Thêm file đơn hàng để bắt đầu từ số tiền khách đã đặt.',
+  restockOn: 'Hàng bị hoàn được tính là đã về kho.',
+  restockOff: 'Hàng bị hoàn được tính là không về kho; đánh dấu ô ở trên nếu có.',
+};
+const UI                       = { en: EN, vi: VI };
+
+const state = {
+  files: []            ,
+  lang: 'en'        ,
+  month: '',
+  restock: false,
+  allOrders: false,
+  open: '',
+};
+let last                                                                      = null;
+
+const $ =                                      (id        ) => document.getElementById(id)     ;
+const esc = (s                 ) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] );
+const pctOf = (a        , b        ) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+const monthName = (m        ) => {
+  const [y, mo] = m.split('-').map(Number);
+  return new Date(y, mo - 1, 1).toLocaleDateString(state.lang === 'vi' ? 'vi-VN' : 'en-US', { month: 'long', year: 'numeric' });
+};
+let framed = true;
+try {
+  framed = window.self !== window.top;
+} catch {
+  framed = true;
+}
+
+// ---------- files ----------
+
+function detect(h          )              {
+  const has = (...k          ) => k.every((x) => h.includes(x));
+  if (has('type', 'amount') && (has('payout date') || has('payout id'))) return 'transactions';
+  if (has('payout date', 'total') && !h.includes('type')) return 'payouts';
+  if (has('name', 'total') && (has('lineitem quantity') || has('financial status'))) return 'orders';
+  if ((has('sku') || has('variant sku')) && (has('cost per item') || has('cost') || has('variant cost') || has('unit cost'))) return 'costs';
+  return null;
+}
+
+function classify(id        , name        , text        , sample         )         {
+  const table = toTable(text, name);
+  const kind = detect(table.headers);
+  return { id, name, kind, table: kind ? table : null, error: kind ? '' : 'unknown', sample };
+}
+
+async function addFiles(list        ) {
+  if (list.length === 0) return;
+  if (state.files.some((f) => f.sample)) state.files = [];
+  for (const f of list) {
+    const id = `${f.name}|${f.size}|${f.lastModified}`;
+    if (state.files.some((x) => x.id === id)) continue;
+    if (/\.zip$/i.test(f.name)) {
+      state.files.push({ id, name: f.name, kind: null, table: null, error: 'zip', sample: false });
+      continue;
+    }
+    try {
+      state.files.push(classify(id, f.name, await f.text(), false));
+    } catch {
+      state.files.push({ id, name: f.name, kind: null, table: null, error: 'unknown', sample: false });
+    }
+  }
+  state.month = '';
+  state.open = '';
+  update();
+}
+
+function loadSample() {
+  state.files = Object.entries(SAMPLE).map(([name, text]) => classify(`sample:${name}`, name, text, true));
+  state.month = '';
+  state.open = '';
+  update();
+}
+
+/** Several files of one kind are joined; rows repeated across files are counted once. */
+function merged(kind      )                    {
+  const ts = state.files.filter((f) => f.kind === kind && f.table).map((f) => f.table );
+  if (ts.length === 0) return undefined;
+  if (ts.length === 1) return ts[0];
+  const seen = new Set        ();
+  const rows                           = [];
+  for (const t of ts) {
+    const mine = new Set        ();
+    for (const r of t.rows) {
+      const k = JSON.stringify(r);
+      if (seen.has(k)) continue;
+      mine.add(k);
+      rows.push(r);
+    }
+    mine.forEach((k) => seen.add(k));
+  }
+  return { file: ts.map((t) => t.file).join(' + '), headers: [...new Set(ts.flatMap((t) => t.headers))], rows };
+}
+
+// ---------- compute ----------
+
+function months(txns       , orders                     )           {
+  const count = new Map                ();
+  for (const x of txns) if (x.payoutDate) count.set(x.payoutDate.slice(0, 7), (count.get(x.payoutDate.slice(0, 7)) ?? 0) + 1);
+  if (orders) for (const o of orders.values()) if (o.created && !count.has(o.created.slice(0, 7))) count.set(o.created.slice(0, 7), 0);
+  return [...count.keys()].sort().reverse();
+}
+
+function busiest(txns       )         {
+  const keys = new Map                     ();
+  for (const x of txns) {
+    if (!x.payoutDate) continue;
+    const m = x.payoutDate.slice(0, 7);
+    keys.set(m, (keys.get(m) ?? new Set()).add(x.payoutKey));
+  }
+  let best = '';
+  let n = -1;
+  for (const [m, s] of [...keys].sort((a, b) => b[0].localeCompare(a[0]))) {
+    if (s.size > n) {
+      best = m;
+      n = s.size;
+    }
+  }
+  return best;
+}
+
+function compute()         {
+  last = null;
+  const tx = merged('transactions');
+  if (!tx) return '';
+  try {
+    const warnings            = [];
+    const txns = loadTransactions(tx, warnings);
+    const p = merged('payouts');
+    const o = merged('orders');
+    const c = merged('costs');
+    const orders = o ? loadOrders(o) : undefined;
+    const ms = months(txns, orders);
+    if (!state.month || !ms.includes(state.month)) state.month = busiest(txns) || ms[0] || '';
+    const result = reconcile(
+      { txns, payouts: p ? loadPayouts(p) : undefined, orders, costs: c ? loadCosts(c, warnings) : undefined, warnings },
+      { month: state.month || undefined, restock: state.restock },
+    );
+    last = { result, txns, orders };
+    const sel = $                   ('month');
+    sel.innerHTML = ms.map((m) => `<option value="${esc(m)}"${m === state.month ? ' selected' : ''}>${esc(monthName(m))}</option>`).join('');
+    return '';
+  } catch (e) {
+    if (e instanceof InputError) return e.message;
+    throw e;
+  }
+}
+
+// ---------- render ----------
+
+function itemsText(xs              )         {
+  if (xs.length === 0) return '';
+  const shown = xs.slice(0, 3).map((i) => `${i.name} ${fmt(i.amount)}${i.detail ? ` (${i.detail})` : ''}`);
+  return shown.join('; ') + (xs.length > 3 ? `; +${xs.length - 3}` : '');
+}
+
+function renderFall(b        , tol       )         {
+  const T = TEXT[state.lang];
+                                                                               
+  const s         = [];
+  if (b.hasOrders) {
+    s.push({ l: T.bOrders(b.ordersCount), a: b.ordersTotal, k: 'total' });
+    s.push({ l: T.bNotSP, a: -b.notSP, k: 'step', d: itemsText(b.notSPItems) });
+    s.push({ l: T.bTimingOut, a: -b.timingOut, k: 'step', d: itemsText(b.timingOutItems) });
+    s.push({ l: T.bTimingIn, a: b.timingIn, k: 'step', d: itemsText(b.timingInItems) });
+  }
+  s.push({ l: T.bCharges, a: b.chargesInPayouts, k: 'total' });
+  s.push({ l: T.bRefunds, a: b.refunds, k: 'step' });
+  s.push({ l: T.bChargebacks, a: b.chargebacks, k: 'step' });
+  s.push({ l: T.bAdjustments, a: b.adjustments, k: 'step' });
+  s.push({ l: T.bReserves, a: b.reserves, k: 'step' });
+  if (b.other !== 0) s.push({ l: T.bOther, a: b.other, k: 'step' });
+  s.push({ l: T.bFees, a: -b.fees, k: 'step' });
+  s.push({ l: T.bExpected(b.payoutCount), a: b.expected, k: 'total' });
+  if (b.shopifyTotal != null && b.unexplained != null) {
+    s.push({ l: T.bShopify, a: b.shopifyTotal, k: 'total' });
+    s.push({ l: T.bUnexplained, a: b.unexplained, k: 'gap' });
+  }
+  let run = 0;
+  const pos = s.map((x)                   => {
+    if (x.k === 'total') {
+      run = x.a;
+      return [0, x.a];
+    }
+    if (x.k === 'gap') return [b.expected, b.expected + x.a];
+    const r                   = [run, run + x.a];
+    run += x.a;
+    return r;
+  });
+  const vals = pos.flat();
+  const lo = Math.min(0, ...vals);
+  const span = Math.max(1, ...vals) - lo;
+  return s
+    .map((x, i) => {
+      const [a, c] = pos[i];
+      const left = ((Math.min(a, c) - lo) / span) * 100;
+      const w = (Math.abs(c - a) / span) * 100;
+      const ok = x.k === 'gap' && Math.abs(x.a) <= tol;
+      const cls = ['wf', x.k, x.k === 'step' && x.a > 0 ? 'up' : '', ok ? 'ok' : ''].join(' ');
+      const val = x.k === 'gap' ? (ok ? `${fmt(x.a)} · ${T.bOk}` : `<span>${fmt(x.a, true)}</span>`) : fmt(x.a, x.k === 'step');
+      return `<div class="${cls}"><div class="l">${esc(x.l)}${x.d ? `<small>${esc(x.d)}</small>` : ''}</div><div class="t"><i style="left:${left.toFixed(2)}%;width:max(2px,${w.toFixed(2)}%)"></i></div><div class="v">${val}</div></div>`;
+    })
+    .join('');
+}
+
+function renderPayouts(r        , txns       )         {
+  const T = TEXT[state.lang];
+  const U = UI[state.lang];
+  const tol = r.options.tolerance;
+  const head = `<tr>${T.cols.map((c, i) => `<th${i < 2 ? ' class="left"' : ''}>${esc(c)}</th>`).join('')}</tr>`;
+  const rows = r.payouts.map((p) => {
+    const bad = p.diff != null && Math.abs(p.diff) > tol;
+    const open = state.open === p.key;
+    const diff = p.diff == null ? '—' : bad ? `<b>${fmt(p.diff, true)}</b>` : 'OK';
+    let html = `<tr class="${bad ? 'bad' : ''}"><td><button class="open" type="button" data-k="${esc(p.key)}" aria-expanded="${open}">${esc(p.date || T.notPaidOut)}</button></td><td class="left">${esc(p.status)}</td><td>${fmt(p.charges)}</td><td>${fmt(p.refunds)}</td><td>${fmt(p.chargebacks)}</td><td>${fmt(p.adjustments + p.reserves + p.other)}</td><td>${fmt(-p.fees)}</td><td>${fmt(p.net)}</td><td>${p.shopifyTotal == null ? '—' : fmt(p.shopifyTotal)}</td><td class="diff">${diff}</td><td>${fmt(p.profit)}</td></tr>`;
+    if (open) {
+      const xs = txns.filter((x) => x.payoutKey === p.key && x.category !== 'payout');
+      const th = `<tr>${U.txCols.map((c, i) => `<th${i < 3 ? ' class="left"' : ''}>${esc(c)}</th>`).join('')}</tr>`;
+      const tr = xs
+        .map((x) => `<tr><td>${esc(x.date)}</td><td class="left">${esc(x.type)}</td><td class="left">${esc(x.orderName || '—')}</td><td>${fmt(x.amount)}</td><td>${fmt(-x.fee)}</td><td>${fmt(x.net)}</td></tr>`)
+        .join('');
+      html += `<tr class="sub"><td colspan="${T.cols.length}"><div class="scroll"><table class="tx">${th}${tr}</table></div></td></tr>`;
+    }
+    return html;
+  });
+  return head + rows.join('');
+}
+
+function renderOrders(r        )         {
+  const T = TEXT[state.lang];
+  const U = UI[state.lang];
+  const look = r.orders.filter((o) => !o.verified);
+  $('oseg').innerHTML = `<button type="button" data-o="0" class="${state.allOrders ? '' : 'on'}" aria-pressed="${!state.allOrders}">${esc(U.attention(look.length))}</button><button type="button" data-o="1" class="${state.allOrders ? 'on' : ''}" aria-pressed="${state.allOrders}">${esc(U.allOrders(r.orders.length))}</button>`;
+  const os = state.allOrders ? r.orders : look;
+  if (os.length === 0) return `<tr><td class="empty">${esc(U.allChecked)}</td></tr>`;
+  const head = `<tr>${U.oCols.map((c, i) => `<th class="${i < 3 ? 'left' : ''}${i === 9 ? ' txt' : ''}">${esc(c)}</th>`).join('')}</tr>`;
+  return (
+    head +
+    os
+      .map(
+        (o) =>
+          `<tr><td>${esc(o.name)}</td><td class="left">${esc(o.created)}</td><td class="left">${esc(o.method)}</td><td>${fmt(o.total)}</td><td>${fmt(o.revenue)}</td><td>${fmt(o.taxesKept)}</td><td>${fmt(o.cogs)}</td><td><b>${fmt(o.profit)}</b></td><td>${o.verified ? T.yes : T.no}</td><td class="txt">${esc(o.notes.map(T.note).join('; '))}</td></tr>`,
+      )
+      .join('')
+  );
+}
+
+function renderWarnings(ws           )         {
+  const T = TEXT[state.lang];
+  const U = UI[state.lang];
+  if (ws.length === 0) return `<li class="empty">${esc(U.noWarn)}</li>`;
+  const rank = { error: 0, warn: 1, info: 2 }         ;
+  return [...ws]
+    .sort((a, b) => rank[a.level] - rank[b.level])
+    .map((w) => `<li class="${w.level}"><b>${esc(U.levels[w.level])}</b><span>${esc(T.warn(w))}</span></li>`)
+    .join('');
+}
+
+function devSummary(r        , txns       )         {
+  const d = new Date();
+  const p2 = (n        ) => String(n).padStart(2, '0');
+  const m = r.metrics;
+  const types = new Map                ();
+  for (const x of txns) types.set(x.type, (types.get(x.type) ?? 0) + 1);
+  const lines = [
+    `Payout check summary, ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}. No order numbers or customer data.`,
+    `Currency: ${r.currency}. Month: ${r.options.month ?? '-'}. Restock: ${r.options.restock}.`,
+    `Payouts: ${m.payouts}. Compared with payouts export: ${m.payoutsCompared}. Matched to the cent: ${m.payoutsMatched}.`,
+    `Unexplained total: ${fmt(m.unexplainedCents)}.`,
+  ];
+  for (const w of r.warnings.filter((x) => x.code === 'payout_mismatch')) {
+    const inIt = new Map                ();
+    for (const x of txns.filter((t) => t.payoutDate === w.ref)) inIt.set(x.type, (inIt.get(x.type) ?? 0) + 1);
+    lines.push(`- Payout ${w.ref}: difference ${fmt(w.amount ?? 0, true)}; parts: ${w.data?.parts}; transactions: ${[...inIt].map(([k, n]) => `${k} x${n}`).join(', ')}.`);
+  }
+  if (r.bridge) {
+    const b = r.bridge;
+    lines.push(`Month bridge: orders ${fmt(b.ordersTotal)}, not via Shopify Payments ${fmt(b.notSP)}, paid out later ${fmt(b.timingOut)}, earlier orders ${fmt(b.timingIn)}, refunds ${fmt(b.refunds)}, chargebacks ${fmt(b.chargebacks)}, adjustments ${fmt(b.adjustments)}, reserves ${fmt(b.reserves)}, other ${fmt(b.other)}, fees ${fmt(b.fees)}, expected ${fmt(b.expected)}, payouts export ${b.shopifyTotal == null ? '-' : fmt(b.shopifyTotal)}.`);
+  }
+  lines.push(`Orders: ${m.orders}. Checked against payouts: ${m.ordersVerified}.`);
+  lines.push(`Transaction types: ${[...types].map(([k, n]) => `${k} x${n}`).join(', ')}.`);
+  lines.push(`Notes: ${Object.entries(m.warnings).map(([k, n]) => `${k} x${n}`).join(', ') || 'none'}.`);
+  for (const k of ['transactions', 'payouts', 'orders', 'costs']          ) {
+    const t = merged(k);
+    if (t) lines.push(`${k} file: ${t.rows.length} rows; columns: ${t.headers.join(' | ')}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+function renderActs() {
+  const U = UI[state.lang];
+  const btn = (id        , label        ) => `<button type="button" id="${id}">${esc(label)}</button>`;
+  let html = btn('c-pay', U.copyPayouts) + (last?.orders ? btn('c-ord', U.copyOrders) : '') + btn('c-sum', U.copySummary);
+  if (!framed) {
+    html += btn('d-pay', U.download('payouts.csv')) + (last?.orders ? btn('d-ord', U.download('orders.csv')) : '');
+  }
+  $('acts').innerHTML = html;
+}
+
+function update() {
+  const U = UI[state.lang];
+  const T = TEXT[state.lang];
+  document.documentElement.lang = state.lang;
+  for (const el of document.querySelectorAll             ('[data-t]')) {
+    const v = U[el.dataset.t                ];
+    if (typeof v === 'string') el.textContent = v;
+  }
+  $('how').innerHTML = U.how.map((s) => `<li>${esc(s)}</li>`).join('');
+  $('assume').innerHTML = U.assume.map((s) => `<li>${esc(s)}</li>`).join('');
+  $('l-en').className = state.lang === 'en' ? 'on' : '';
+  $('l-vi').className = state.lang === 'vi' ? 'on' : '';
+  $('l-en').setAttribute('aria-pressed', String(state.lang === 'en'));
+  $('l-vi').setAttribute('aria-pressed', String(state.lang === 'vi'));
+
+  const err = compute();
+  $('chips').innerHTML = state.files
+    .map((f) => {
+      const what = f.kind ? U.kinds[f.kind] : f.error === 'zip' ? U.zip : U.unknown;
+      const rows = f.table ? ` · ${U.rows(f.table.rows.length)}` : '';
+      return `<li class="${f.kind ? '' : 'bad'}"><b>${esc(what)}</b><span class="mute">${esc(f.name)}${esc(rows)}</span><button type="button" data-rm="${esc(f.id)}" aria-label="${esc(`${U.remove} ${f.name}`)}">×</button></li>`;
+    })
+    .join('');
+  const sample = state.files.length > 0 && state.files.every((f) => f.sample);
+  // The sample button only shows on an empty page, so it never replaces someone's own files.
+  $('sample').innerHTML = sample
+    ? esc(U.sample)
+    : state.files.length === 0
+      ? `<button type="button" id="s-load">${esc(U.showSample)}</button>`
+      : '';
+  $                  ('restock').checked = state.restock;
+
+  const show = (id        , on         ) => ($(id).hidden = !on);
+  if (!last) {
+    $('head').textContent = err || U.needTx;
+    $('figs').innerHTML = '';
+    show('bridge', false);
+    ['pay', 'ord', 'chk', 'exp'].forEach((id) => show(id, false));
+    $('month').innerHTML = '';
+    return;
+  }
+  const { result: r, txns } = last;
+  const m = r.metrics;
+  const tol = r.options.tolerance;
+  const cur = r.currency;
+  if (m.payoutsCompared === 0) $('head').textContent = U.headNone(m.payouts, r.txnCount);
+  else if (m.payoutsMatched === m.payoutsCompared) $('head').textContent = U.headAll(m.payoutsCompared);
+  else {
+    const dates = r.payouts.filter((p) => p.diff != null && Math.abs(p.diff) > tol).map((p) => p.date);
+    $('head').textContent = U.headSome(m.payoutsMatched, m.payoutsCompared, `${fmt(m.unexplainedCents)} ${cur}`, dates.join(', '));
+  }
+
+  const b = r.bridge;
+  const figs           = [];
+  if (b) {
+    figs.push(`<div class="fig2"><b>${fmt(b.expected)} ${esc(cur)}</b><span>${esc(U.figBank(monthName(b.month)))} · ${esc(U.figBankSub(b.payoutCount))}</span></div>`);
+    figs.push(`<div class="fig2"><b>${fmt(b.fees)} ${esc(cur)}</b><span>${esc(U.figFees)} · ${esc(U.figFeesSub(pctOf(b.fees, b.chargesInPayouts)))}</span></div>`);
+    if (b.profit) {
+      figs.push(`<div class="fig2"><b>${fmt(b.profit.total)} ${esc(cur)}</b><span>${esc(U.figProfit)} · ${esc(U.figProfitSub(b.profit.verifiedCount, b.profit.orders))}</span></div>`);
+    }
+    $('bh').textContent = T.bridgeTitle(monthName(b.month));
+    $('fall').innerHTML = renderFall(b, tol);
+    $('bnote').textContent = b.profit ? `${T.pDef} ${r.options.restock ? U.restockOn : U.restockOff}` : b.hasOrders ? '' : U.bridgeNoOrders;
+  }
+  $('figs').innerHTML = figs.join('');
+  show('bridge', !!b);
+
+  $('ptab').innerHTML = renderPayouts(r, txns);
+  show('pay', true);
+  show('ord', true);
+  if (last.orders) $('otab').innerHTML = renderOrders(r);
+  else {
+    $('oseg').innerHTML = '';
+    $('otab').innerHTML = `<tr><td class="empty">${esc(U.noOrders)}</td></tr>`;
+  }
+  $('warn').innerHTML = renderWarnings(r.warnings);
+  show('chk', true);
+  renderActs();
+  show('exp', true);
+}
+
+// ---------- events ----------
+
+async function copy(text        ) {
+  const U = UI[state.lang];
+  const out = $                     ('out');
+  try {
+    await navigator.clipboard.writeText(text);
+    $('status').textContent = U.copied;
+    out.hidden = true;
+  } catch {
+    $('status').textContent = U.copyFail;
+    out.value = text;
+    out.hidden = false;
+    out.focus();
+    out.select();
+  }
+}
+
+function download(name        , text        ) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function setLang(l      ) {
+  state.lang = l;
+  try {
+    localStorage.setItem('payout-check-lang', l);
+  } catch {
+    /* storage may be unavailable */
+  }
+  update();
+}
+
+$('l-en').addEventListener('click', () => setLang('en'));
+$('l-vi').addEventListener('click', () => setLang('vi'));
+$                  ('pick').addEventListener('change', (e) => {
+  const input = e.target                    ;
+  void addFiles([...(input.files ?? [])]);
+  input.value = '';
+});
+const drop = $('drop');
+for (const ev of ['dragenter', 'dragover']         ) {
+  drop.addEventListener(ev, (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+}
+for (const ev of ['dragleave', 'drop']         ) {
+  drop.addEventListener(ev, () => drop.classList.remove('over'));
+}
+drop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  void addFiles([...(e.dataTransfer?.files ?? [])]);
+});
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (!drop.contains(e.target        )) void addFiles([...(e.dataTransfer?.files ?? [])]);
+});
+$                   ('month').addEventListener('change', (e) => {
+  state.month = (e.target                     ).value;
+  state.open = '';
+  update();
+});
+$                  ('restock').addEventListener('change', (e) => {
+  state.restock = (e.target                    ).checked;
+  update();
+});
+document.addEventListener('click', (e) => {
+  const el = (e.target               ).closest             ('button');
+  if (!el) return;
+  if (el.dataset.rm) {
+    state.files = state.files.filter((f) => f.id !== el.dataset.rm);
+    state.open = '';
+    update();
+  } else if (el.dataset.k != null) {
+    state.open = state.open === el.dataset.k ? '' : el.dataset.k;
+    update();
+    document.querySelector             (`button[data-k="${CSS.escape(el.dataset.k)}"]`)?.focus();
+  } else if (el.dataset.o != null) {
+    state.allOrders = el.dataset.o === '1';
+    update();
+  } else if (el.id === 's-load') loadSample();
+  else if (last && el.id === 'c-pay') void copy(payoutsCsv(last.result, state.lang));
+  else if (last && el.id === 'c-ord') void copy(ordersCsv(last.result, state.lang));
+  else if (last && el.id === 'c-sum') void copy(devSummary(last.result, last.txns));
+  else if (last && el.id === 'd-pay') download('payouts.csv', payoutsCsv(last.result, state.lang));
+  else if (last && el.id === 'd-ord') download('orders.csv', ordersCsv(last.result, state.lang));
+});
+
+try {
+  const saved = localStorage.getItem('payout-check-lang');
+  if (saved === 'vi' || saved === 'en') state.lang = saved;
+} catch {
+  /* storage may be unavailable */
+}
+loadSample();
+
+return {  };
+})();
+})();</script>
+</body>
+</html>
