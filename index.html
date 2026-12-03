@@ -46,6 +46,9 @@ button.on{background:var(--ink);color:var(--bg)}
 .ctl label{display:flex;align-items:center;gap:8px}
 .ctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
 .priv{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.busy{margin:10px 0 0;font-weight:600}.busy:empty{display:none}
+.omore{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:14px;color:var(--mute)}.omore:empty{display:none}.omore button{color:var(--ink)}
+.capnote{position:sticky;left:0;max-width:min(70ch,calc(100vw - 4rem));margin:0 0 8px;font-size:13px;color:var(--mute);white-space:normal;text-align:left}
 .sample{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;font-size:14px;color:var(--mute)}
 .sample:empty{display:none}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:0;border-top:2px solid var(--ink)}
@@ -107,6 +110,7 @@ details ol,details ul{margin:10px 0 0;padding-left:1.3em;max-width:75ch}details 
     <label><span data-t="choose">Choose files</span><input id="pick" type="file" accept=".csv,.zip,text/csv" multiple></label>
   </div>
   <ul class="chips" id="chips"></ul>
+  <p class="busy" id="busy" role="status" aria-live="polite"></p>
   <div class="ctl">
     <label><span data-t="month">Month</span> <select id="month"></select></label>
     <label><input id="restock" type="checkbox"> <span data-t="restock">Refunded items go back to stock</span></label>
@@ -131,6 +135,7 @@ details ol,details ul{margin:10px 0 0;padding-left:1.3em;max-width:75ch}details 
   <h2 data-t="ordersH">Orders</h2>
   <div class="seg" id="oseg"></div>
   <div class="scroll"><table id="otab"></table></div>
+  <div class="omore" id="omore"></div>
 </div></section>
 
 <section class="band" id="chk" hidden><div class="wrap">
@@ -1523,6 +1528,11 @@ const EN = {
   allOrders: (n        ) => `All orders (${n})`,
   allChecked: 'Every order is checked against its payouts.',
   noOrders: 'Add the orders export to see what each order earned.',
+  moreRows: (shown        , total        ) => `Showing ${shown} of ${total} orders. Copy or download the orders CSV for the full list.`,
+  moreBtn: (k        ) => `Show ${k} more`,
+  txCap: (shown        , total        ) => `Showing the first ${shown} of ${total} transactions in this payout.`,
+  reading: (n        ) => `Reading ${ps(n, 'file')}…`,
+  working: 'Working it out…',
   oCols: ['Order', 'Created', 'Paid with', 'Total', 'Received', 'Tax kept', 'Cost of goods', 'Gross profit', 'Checked', 'Notes'],
   checkH: 'Check these',
   noWarn: 'Nothing to check.',
@@ -1596,6 +1606,11 @@ const VI         = {
   allOrders: (n) => `Tất cả đơn (${n})`,
   allChecked: 'Mọi đơn đều đã khớp với payout.',
   noOrders: 'Thêm file đơn hàng để xem mỗi đơn lãi bao nhiêu.',
+  moreRows: (shown, total) => `Đang hiện ${shown}/${total} đơn. Chép hoặc tải bảng đơn (CSV) để có đủ danh sách.`,
+  moreBtn: (k) => `Hiện thêm ${k}`,
+  txCap: (shown, total) => `Đang hiện ${shown}/${total} giao dịch đầu tiên của payout này.`,
+  reading: (n) => `Đang đọc ${n} file…`,
+  working: 'Đang tính…',
   oCols: ['Đơn', 'Ngày tạo', 'Thanh toán', 'Tổng đơn', 'Thực nhận', 'Thuế phải nộp', 'Giá vốn', 'Lãi gộp', 'Đã khớp', 'Ghi chú'],
   checkH: 'Cần xem',
   noWarn: 'Không có gì cần xem.',
@@ -1637,6 +1652,12 @@ const VI         = {
 };
 const UI                       = { en: EN, vi: VI };
 
+// A big store's exports hold tens of thousands of orders. Drawing them all freezes the page for seconds,
+// so tables start short and grow on request; the CSV exports always carry every row.
+const FIRST_ROWS = 300;
+const MORE_ROWS = 1000;
+const TX_ROWS = 500;
+
 const state = {
   files: []            ,
   lang: 'en'        ,
@@ -1644,8 +1665,12 @@ const state = {
   restock: false,
   allOrders: false,
   open: '',
+  rows: FIRST_ROWS,
 };
 let last                                                                      = null;
+// The last reconciliation, kept while the files, month and restock choice stay the same,
+// so switching language, opening a payout or showing more rows does not redo it.
+let cache = { key: '', err: '', months: []             };
 
 const $ =                                      (id        ) => document.getElementById(id)     ;
 const esc = (s                 ) =>
@@ -1679,31 +1704,53 @@ function classify(id        , name        , text        , sample         )      
   return { id, name, kind, table: kind ? table : null, error: kind ? '' : 'unknown', sample };
 }
 
+/** Resolves once the browser has had a chance to paint; the timeout covers background tabs, where frames stop. */
+const painted = () =>
+  new Promise      ((r) => {
+    requestAnimationFrame(() => setTimeout(r, 0));
+    setTimeout(r, 100);
+  });
+
+/** Shows a status line while slow work runs, so a large file does not look like a frozen page. */
+async function busy(text        , work                            ) {
+  $('busy').textContent = text;
+  await painted();
+  try {
+    await work();
+  } finally {
+    $('busy').textContent = '';
+  }
+}
+
 async function addFiles(list        ) {
   if (list.length === 0) return;
-  if (state.files.some((f) => f.sample)) state.files = [];
-  for (const f of list) {
-    const id = `${f.name}|${f.size}|${f.lastModified}`;
-    if (state.files.some((x) => x.id === id)) continue;
-    if (/\.zip$/i.test(f.name)) {
-      state.files.push({ id, name: f.name, kind: null, table: null, error: 'zip', sample: false });
-      continue;
+  await busy(UI[state.lang].reading(list.length), async () => {
+    if (state.files.some((f) => f.sample)) state.files = [];
+    for (const f of list) {
+      const id = `${f.name}|${f.size}|${f.lastModified}`;
+      if (state.files.some((x) => x.id === id)) continue;
+      if (/\.zip$/i.test(f.name)) {
+        state.files.push({ id, name: f.name, kind: null, table: null, error: 'zip', sample: false });
+        continue;
+      }
+      try {
+        state.files.push(classify(id, f.name, await f.text(), false));
+      } catch {
+        state.files.push({ id, name: f.name, kind: null, table: null, error: 'unknown', sample: false });
+      }
     }
-    try {
-      state.files.push(classify(id, f.name, await f.text(), false));
-    } catch {
-      state.files.push({ id, name: f.name, kind: null, table: null, error: 'unknown', sample: false });
-    }
-  }
-  state.month = '';
-  state.open = '';
-  update();
+    state.month = '';
+    state.open = '';
+    state.rows = FIRST_ROWS;
+    update();
+  });
 }
 
 function loadSample() {
   state.files = Object.entries(SAMPLE).map(([name, text]) => classify(`sample:${name}`, name, text, true));
   state.month = '';
   state.open = '';
+  state.rows = FIRST_ROWS;
   update();
 }
 
@@ -1754,10 +1801,11 @@ function busiest(txns       )         {
   return best;
 }
 
-function compute()         {
+/** Runs the reconciliation on the loaded files; returns an input error message, or '' and sets `last`. */
+function reconcileFiles()                                    {
   last = null;
   const tx = merged('transactions');
-  if (!tx) return '';
+  if (!tx) return { err: '', months: [] };
   try {
     const warnings            = [];
     const txns = loadTransactions(tx, warnings);
@@ -1772,13 +1820,26 @@ function compute()         {
       { month: state.month || undefined, restock: state.restock },
     );
     last = { result, txns, orders };
-    const sel = $                   ('month');
-    sel.innerHTML = ms.map((m) => `<option value="${esc(m)}"${m === state.month ? ' selected' : ''}>${esc(monthName(m))}</option>`).join('');
-    return '';
+    return { err: '', months: ms };
   } catch (e) {
-    if (e instanceof InputError) return e.message;
+    if (e instanceof InputError) return { err: e.message, months: [] };
     throw e;
   }
+}
+
+function compute()         {
+  const key = () => JSON.stringify([state.files.map((f) => f.id), state.month, state.restock]);
+  if (key() !== cache.key) {
+    cache = { key: '', err: '', months: [] };
+    const r = reconcileFiles();
+    // Keyed after the run, because a blank month is resolved to the busiest one inside it.
+    cache = { key: key(), ...r };
+  }
+  // Month names follow the language, so the list is redrawn every time.
+  $                   ('month').innerHTML = last
+    ? cache.months.map((m) => `<option value="${esc(m)}"${m === state.month ? ' selected' : ''}>${esc(monthName(m))}</option>`).join('')
+    : '';
+  return cache.err;
 }
 
 // ---------- render ----------
@@ -1852,9 +1913,11 @@ function renderPayouts(r        , txns       )         {
       const xs = txns.filter((x) => x.payoutKey === p.key && x.category !== 'payout');
       const th = `<tr>${U.txCols.map((c, i) => `<th${i < 3 ? ' class="left"' : ''}>${esc(c)}</th>`).join('')}</tr>`;
       const tr = xs
+        .slice(0, TX_ROWS)
         .map((x) => `<tr><td>${esc(x.date)}</td><td class="left">${esc(x.type)}</td><td class="left">${esc(x.orderName || '—')}</td><td>${fmt(x.amount)}</td><td>${fmt(-x.fee)}</td><td>${fmt(x.net)}</td></tr>`)
         .join('');
-      html += `<tr class="sub"><td colspan="${T.cols.length}"><div class="scroll"><table class="tx">${th}${tr}</table></div></td></tr>`;
+      const cap = xs.length > TX_ROWS ? `<p class="capnote">${esc(U.txCap(TX_ROWS, xs.length))}</p>` : '';
+      html += `<tr class="sub"><td colspan="${T.cols.length}">${cap}<div class="scroll"><table class="tx">${th}${tr}</table></div></td></tr>`;
     }
     return html;
   });
@@ -1867,11 +1930,17 @@ function renderOrders(r        )         {
   const look = r.orders.filter((o) => !o.verified);
   $('oseg').innerHTML = `<button type="button" data-o="0" class="${state.allOrders ? '' : 'on'}" aria-pressed="${!state.allOrders}">${esc(U.attention(look.length))}</button><button type="button" data-o="1" class="${state.allOrders ? 'on' : ''}" aria-pressed="${state.allOrders}">${esc(U.allOrders(r.orders.length))}</button>`;
   const os = state.allOrders ? r.orders : look;
+  const shown = os.slice(0, state.rows);
+  // Outside the table, so the note and button stay in view when the table scrolls sideways on a phone.
+  $('omore').innerHTML =
+    os.length > shown.length
+      ? `<span>${esc(U.moreRows(shown.length, os.length))}</span><button type="button" data-more="1">${esc(U.moreBtn(Math.min(MORE_ROWS, os.length - shown.length)))}</button>`
+      : '';
   if (os.length === 0) return `<tr><td class="empty">${esc(U.allChecked)}</td></tr>`;
   const head = `<tr>${U.oCols.map((c, i) => `<th class="${i < 3 ? 'left' : ''}${i === 9 ? ' txt' : ''}">${esc(c)}</th>`).join('')}</tr>`;
   return (
     head +
-    os
+    shown
       .map(
         (o) =>
           `<tr><td>${esc(o.name)}</td><td class="left">${esc(o.created)}</td><td class="left">${esc(o.method)}</td><td>${fmt(o.total)}</td><td>${fmt(o.revenue)}</td><td>${fmt(o.taxesKept)}</td><td>${fmt(o.cogs)}</td><td><b>${fmt(o.profit)}</b></td><td>${o.verified ? T.yes : T.no}</td><td class="txt">${esc(o.notes.map(T.note).join('; '))}</td></tr>`,
@@ -2005,6 +2074,7 @@ function update() {
   if (last.orders) $('otab').innerHTML = renderOrders(r);
   else {
     $('oseg').innerHTML = '';
+    $('omore').innerHTML = '';
     $('otab').innerHTML = `<tr><td class="empty">${esc(U.noOrders)}</td></tr>`;
   }
   $('warn').innerHTML = renderWarnings(r.warnings);
@@ -2081,11 +2151,12 @@ window.addEventListener('drop', (e) => {
 $                   ('month').addEventListener('change', (e) => {
   state.month = (e.target                     ).value;
   state.open = '';
-  update();
+  state.rows = FIRST_ROWS;
+  void busy(UI[state.lang].working, update);
 });
 $                  ('restock').addEventListener('change', (e) => {
   state.restock = (e.target                    ).checked;
-  update();
+  void busy(UI[state.lang].working, update);
 });
 document.addEventListener('click', (e) => {
   const el = (e.target               ).closest             ('button');
@@ -2093,13 +2164,18 @@ document.addEventListener('click', (e) => {
   if (el.dataset.rm) {
     state.files = state.files.filter((f) => f.id !== el.dataset.rm);
     state.open = '';
-    update();
+    state.rows = FIRST_ROWS;
+    void busy(UI[state.lang].working, update);
   } else if (el.dataset.k != null) {
     state.open = state.open === el.dataset.k ? '' : el.dataset.k;
     update();
     document.querySelector             (`button[data-k="${CSS.escape(el.dataset.k)}"]`)?.focus();
   } else if (el.dataset.o != null) {
     state.allOrders = el.dataset.o === '1';
+    state.rows = FIRST_ROWS;
+    update();
+  } else if (el.dataset.more) {
+    state.rows += MORE_ROWS;
     update();
   } else if (el.id === 's-load') loadSample();
   else if (last && el.id === 'c-pay') void copy(payoutsCsv(last.result, state.lang));
